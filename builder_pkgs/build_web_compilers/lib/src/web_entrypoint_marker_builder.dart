@@ -81,12 +81,54 @@ class WebEntrypointMarkerBuilder implements Builder {
     //
     // This runs after the state above is written so that a failure to read the
     // entrypoint doesn't take the recorded state down with it.
+    //
+    // The sources the entrypoint reaches are staged along with it. The
+    // Frontend Server and the scratch space only live as long as the process,
+    // so in a new process the first DDC build compiles the whole app, and
+    // needs all of its sources. The builders that stage them otherwise are not
+    // run again for outputs that are already in the build cache.
+    //
+    // Reading the sources also makes this step depend on them. It then runs
+    // again whenever one of them changes, which is when a DDC build can run:
+    // without that, this step is skipped in a new process too, and the DDC
+    // builds neither know the entrypoint nor find its staged copy.
     final scratchSpace = await buildStep.fetchResource(scratchSpaceResource);
+    final sources = await _transitiveSources(entrypointAssetId, buildStep);
     await buildStep.trackStage(
       'EnsureAssets',
-      () => scratchSpace.ensureAssets([entrypointAssetId], buildStep),
+      () =>
+          scratchSpace.ensureAssets({entrypointAssetId, ...sources}, buildStep),
     );
     frontendServerState.stagedEntrypointAssetId = entrypointAssetId;
+  }
+
+  /// Returns the sources of the module of [entrypoint] and of all modules it
+  /// depends on.
+  ///
+  /// Returns no sources if [entrypoint] has no module, and only the sources of
+  /// its own module if a dependency is missing: the DDC builds report that.
+  Future<Iterable<AssetId>> _transitiveSources(
+    AssetId entrypoint,
+    BuildStep buildStep,
+  ) async {
+    final moduleId = entrypoint.changeExtension('.ddc.module');
+    if (!await buildStep.canRead(moduleId)) return const [];
+    final module = Module.fromJson(
+      jsonDecode(await buildStep.readAsString(moduleId))
+          as Map<String, dynamic>,
+    );
+    try {
+      final dependencies = await module.computeTransitiveDependencies(
+        buildStep,
+        computeStronglyConnectedComponents: false,
+      );
+      return [
+        ...module.sources,
+        for (final dependency in dependencies) ...dependency.sources,
+      ];
+    } on MissingModulesException {
+      return module.sources;
+    }
   }
 
   /// Searches for and returns the highest-priority web app entrypoint,

@@ -230,4 +230,121 @@ String helloWorld = 'Hello Dash!';
       isNot(contains('Hello')),
     );
   });
+
+  // TODO(davidmorgan): this is an integration test of the web compilers,
+  // support testing like this outside the `build_runner` package.
+  test('DDC compiled with the Frontend Server '
+      'can build in a new process after edits', () async {
+    final pubspecs = await Pubspecs.load();
+    final tester = BuildRunnerTester(pubspecs);
+
+    // Generates the entrypoint `web/main.txt.dart` from `web/main.txt`. DDC
+    // builds of other packages can't read a generated entrypoint, they rely on
+    // the copy that the entrypoint marker builder stages.
+    tester.writeFixturePackage(
+      FixturePackages.copyBuilder(buildToCache: true, outputExtension: '.dart'),
+    );
+    tester.writePackage(
+      name: 'root_pkg',
+      dependencies: [
+        'build',
+        'build_config',
+        'build_daemon',
+        'build_runner',
+        'build_web_compilers',
+        'build_test',
+        'scratch_space',
+      ],
+      pathDependencies: ['builder_pkg', 'pkg_a'],
+      files: {
+        'build.yaml': r'''
+  targets:
+    $default:
+      builders:
+        build_web_compilers:entrypoint:
+          generate_for:
+            - web/**.dart
+
+  global_options:
+    build_web_compilers|sdk_js:
+      options:
+        web-hot-reload: true
+    build_web_compilers|entrypoint:
+      options:
+        web-hot-reload: true
+    build_web_compilers|entrypoint_marker:
+      options:
+        web-hot-reload: true
+    build_web_compilers|ddc:
+      options:
+        web-hot-reload: true
+    build_web_compilers|ddc_modules:
+      options:
+        web-hot-reload: true
+  ''',
+        'web/main.txt': '''
+  import 'package:root_pkg/app.dart' as app;
+
+  void main() {
+    app.main();
+  }
+  ''',
+        'lib/app.dart': '''
+  import 'b.dart';
+
+  void main() {
+    print(helloRoot);
+  }
+  ''',
+        'lib/b.dart': '''
+  import 'package:pkg_a/a.dart';
+
+  String helloRoot = 'Hello Root! \$helloWorld';
+  ''',
+      },
+    );
+    tester.writePackage(
+      name: 'pkg_a',
+      dependencies: ['build_runner'],
+      pathDependencies: ['builder_pkg'],
+      files: {'lib/a.dart': "String helloWorld = 'Hello World!';"},
+    );
+    final generatedDirRoot = 'root_pkg/.dart_tool/build/generated';
+    await tester.run('root_pkg', 'dart run build_runner build --force-jit');
+    expect(
+      tester.read('$generatedDirRoot/pkg_a/lib/a.ddc.js'),
+      contains('Hello World!'),
+    );
+    expect(
+      tester.read('$generatedDirRoot/root_pkg/lib/b.ddc.js'),
+      contains('Hello Root!'),
+    );
+
+    // Each build below runs in a new process, with a new Frontend Server and
+    // an empty scratch space, but with the build cache of the previous one.
+
+    // Edit a dependency, the build succeeds.
+    tester.write('pkg_a/lib/a.dart', "String helloWorld = 'Hello Dash!';");
+    await tester.run('root_pkg', 'dart run build_runner build --force-jit');
+    expect(
+      tester.read('$generatedDirRoot/pkg_a/lib/a.ddc.js'),
+      contains('Hello Dash!'),
+    );
+
+    // Edit the root package, the build succeeds.
+    tester.write('root_pkg/lib/b.dart', '''
+  import 'package:pkg_a/a.dart';
+
+  String helloRoot = 'Hello Dart! \$helloWorld';
+  ''');
+    await tester.run('root_pkg', 'dart run build_runner build --force-jit');
+    expect(
+      tester.read('$generatedDirRoot/root_pkg/lib/b.ddc.js'),
+      contains('Hello Dart!'),
+    );
+    expect(
+      tester.read('$generatedDirRoot/pkg_a/lib/a.ddc.js'),
+      contains('Hello Dash!'),
+    );
+  });
 }

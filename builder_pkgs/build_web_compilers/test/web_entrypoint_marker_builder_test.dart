@@ -2,10 +2,13 @@
 // for details. All rights reserved. Use of this source code is governed by a
 // BSD-style license that can be found in the LICENSE file.
 
+import 'dart:convert';
+
 import 'package:build/build.dart';
 import 'package:build_test/build_test.dart';
 import 'package:build_web_compilers/builders.dart';
 import 'package:build_web_compilers/src/build_modules/build_modules.dart';
+import 'package:build_web_compilers/src/platforms.dart';
 import 'package:build_web_compilers/src/web_entrypoint_marker_builder.dart';
 import 'package:test/test.dart';
 
@@ -220,6 +223,95 @@ void main() {
     );
   });
 
+  test('stages the sources the entrypoint reaches '
+      'and depends on them', () async {
+    // In a new process with a warm build cache, nothing else stages them
+    // before the first DDC build, and nothing else runs this builder again
+    // when one of them changes.
+    initializePlatforms();
+    final entrypoint = AssetId('a', 'web/reaching_main.dart');
+    final imported = AssetId('a', 'lib/reached_import.dart');
+    final dependency = AssetId('b', 'lib/reached_dependency.dart');
+
+    final readStagedSources = TestBuilder(
+      buildExtensions: replaceExtension(
+        '.web.entrypoint.json',
+        '.web.entrypoint.staged',
+      ),
+      build: (buildStep, _) async {
+        final scratchSpace = await buildStep.fetchResource(
+          scratchSpaceResource,
+        );
+        await buildStep.writeAsString(
+          buildStep.allowedOutputs.single,
+          [
+            for (final source in [imported, dependency])
+              await scratchSpace.fileFor(source).readAsString(),
+          ].join('\n'),
+        );
+      },
+    );
+
+    final result = await testBuilders(
+      [WebEntrypointMarkerBuilder(usesWebHotReload: true), readStagedSources],
+      {
+        'a|web/\$web\$': '',
+        '$entrypoint': 'void main() {}',
+        '${entrypoint.changeExtension('.ddc.module')}': _encodeModule(
+          entrypoint,
+          dependencies: [imported],
+        ),
+        '$imported': '// reached import',
+        '${imported.changeExtension('.ddc.module')}': _encodeModule(
+          imported,
+          dependencies: [dependency],
+        ),
+        '$dependency': '// reached dependency',
+        '${dependency.changeExtension('.ddc.module')}': _encodeModule(
+          dependency,
+        ),
+      },
+      outputs: {
+        'a|web/.web.entrypoint.json': decodedMatches(contains('$entrypoint')),
+        'a|web/.web.entrypoint.staged':
+            '// reached import\n// reached dependency',
+      },
+    );
+
+    expect(
+      result.readerWriter.testing.assetsRead,
+      containsAll([imported, dependency]),
+    );
+  });
+
+  test(
+    'stages the entrypoint when a module it depends on is missing',
+    () async {
+      // The DDC builds report the missing import, this builder must not fail
+      // before they can.
+      initializePlatforms();
+      final entrypoint = AssetId('a', 'web/incomplete_main.dart');
+
+      final result = await testBuilders(
+        [WebEntrypointMarkerBuilder(usesWebHotReload: true)],
+        {
+          'a|web/\$web\$': '',
+          '$entrypoint': 'void main() {}',
+          '${entrypoint.changeExtension('.ddc.module')}': _encodeModule(
+            entrypoint,
+            dependencies: [AssetId('a', 'lib/missing.dart')],
+          ),
+        },
+        outputs: {
+          'a|web/.web.entrypoint.json': decodedMatches(contains('$entrypoint')),
+        },
+      );
+
+      expect(result.succeeded, isTrue);
+      expect(frontendServerState.stagedEntrypointAssetId, entrypoint);
+    },
+  );
+
   test('records state that a later build step can load', () async {
     // `checkAndDeserializeState` and the marker builder have to agree on where
     // the state is written; a mismatch silently disables all state reuse.
@@ -284,6 +376,12 @@ void main() {
     },
   );
 }
+
+/// Returns the serialized DDC module of the library [source].
+String _encodeModule(AssetId source, {List<AssetId> dependencies = const []}) =>
+    jsonEncode(
+      Module(source, [source], dependencies, ddcPlatform, true).toJson(),
+    );
 
 void _resetFrontendServerState() {
   frontendServerState

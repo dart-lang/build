@@ -12,6 +12,10 @@
   code, stdout and stderr.
 - Log kernel worker arguments at the fine level instead of including them in
   kernel compilation errors.
+- Fix DDC + Frontend Server builds failing or hanging in a new process when a
+  source changed since the last build and the build cache is warm. The
+  entrypoint marker builder now stages all sources the entrypoint reaches and
+  runs again when one of them changes.
 
 ## 4.8.12
 
