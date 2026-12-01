@@ -72,8 +72,9 @@ class DevCompilerBuilder implements Builder {
   /// Whether DDC allows the deprecated JS interop libraries, such as
   /// `dart:html`.
   ///
-  /// If `null` then no flag is passed to DDC, and its default is used.
-  final bool? deprecatedJsInterop;
+  /// If omitted, uses the default for the Dart SDK running the build (see
+  /// [resolveDeprecatedJsInterop]).
+  final bool deprecatedJsInterop;
 
   DevCompilerBuilder({
     this.useIncrementalCompiler = true,
@@ -87,8 +88,12 @@ class DevCompilerBuilder implements Builder {
     String? librariesPath,
     String? platformSdk,
     this.environment = const {},
-    this.deprecatedJsInterop,
-  }) : platformSdk = platformSdk ?? sdkDir,
+    bool? deprecatedJsInterop,
+  }) : deprecatedJsInterop = resolveDeprecatedJsInterop(
+         deprecatedJsInterop,
+         runningSdkVersion,
+       ),
+       platformSdk = platformSdk ?? sdkDir,
        librariesPath =
            librariesPath ??
            p.join(platformSdk ?? sdkDir, 'lib', 'libraries.json'),
@@ -166,7 +171,7 @@ Future<void> _createDevCompilerModule(
   required String dartSdk,
   required String sdkKernelPath,
   required String librariesPath,
-  required bool? deprecatedJsInterop,
+  required bool deprecatedJsInterop,
   bool debugMode = true,
 }) async {
   final transitiveDeps = await buildStep.trackStage(
@@ -227,7 +232,7 @@ Future<void> _createDevCompilerModule(
       '--inline-source-map',
       '--libraries-file=${p.toUri(librariesPath)}',
       '--experimental-emit-debug-metadata',
-      ?deprecatedJsInteropArg(deprecatedJsInterop),
+      deprecatedJsInteropArg(deprecatedJsInterop),
       if (useIncrementalCompiler) ...[
         '--reuse-compiler-result',
         '--use-incremental-compiler',

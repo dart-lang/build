@@ -3,6 +3,7 @@
 // BSD-style license that can be found in the LICENSE file.
 
 import 'package:build/build.dart';
+import 'package:build_web_compilers/src/common.dart';
 import 'package:build_web_compilers/src/web_entrypoint_builder.dart';
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
@@ -106,11 +107,14 @@ loader: .dart.js
   });
 
   group('deprecated-js-interop', () {
-    test('is null by default', () {
+    test('defaults to the resolved value for the running SDK', () {
       final options = EntrypointBuilderOptions.fromOptions(
         const BuilderOptions({'compiler': 'dart2js'}),
       );
-      expect(options.deprecatedJsInterop, isNull);
+      expect(
+        options.deprecatedJsInterop,
+        resolveDeprecatedJsInterop(null, runningSdkVersion),
+      );
     });
 
     for (final value in [true, false]) {

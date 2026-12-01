@@ -5,6 +5,7 @@
 import 'dart:io';
 
 import 'package:build/build.dart';
+import 'package:build_web_compilers/src/build_modules/module_library.dart';
 import 'package:build_web_compilers/src/build_modules/platform.dart';
 import 'package:build_web_compilers/src/common.dart';
 import 'package:build_web_compilers/src/dart2js_bootstrap.dart';
@@ -59,15 +60,9 @@ void main() {
     });
   });
 
-  group('deprecatedJsInteropArg', () {
-    test('is null when not configured', () {
-      expect(deprecatedJsInteropArg(null), isNull);
-    });
-
-    test('returns exactly one form of the flag', () {
-      expect(deprecatedJsInteropArg(true), '--deprecated-js-interop');
-      expect(deprecatedJsInteropArg(false), '--no-deprecated-js-interop');
-    });
+  test('deprecatedJsInteropArg returns exactly one form of the flag', () {
+    expect(deprecatedJsInteropArg(true), '--deprecated-js-interop');
+    expect(deprecatedJsInteropArg(false), '--no-deprecated-js-interop');
   });
 
   group('readDeprecatedJsInteropOption', () {
@@ -120,50 +115,43 @@ void main() {
     });
   });
 
-  group('checkDeprecatedJsInteropSdkSupport', () {
-    final tooOld = [Version(3, 13, 0), Version.parse('3.14.0-285.0.dev')];
-    final supported = [
-      minDeprecatedJsInteropSdkVersion,
-      Version.parse('3.14.0-300.0.dev'),
-      Version(3, 14, 0),
-      Version.parse('3.15.0-edge'),
-    ];
-
-    test('throws when the option is set on an older SDK', () {
+  group('resolveDeprecatedJsInterop', () {
+    test('uses the configured value', () {
       for (final value in [true, false]) {
-        for (final version in tooOld) {
-          expect(
-            () => checkDeprecatedJsInteropSdkSupport(value, version),
-            throwsA(
-              isArgumentError.having(
-                (e) => e.message,
-                'message',
-                allOf(
-                  contains('`deprecated-js-interop`'),
-                  contains('$minDeprecatedJsInteropSdkVersion'),
-                  contains('$version'),
-                ),
-              ),
-            ),
-          );
-        }
+        expect(resolveDeprecatedJsInterop(value, Version(3, 14, 0)), value);
+        expect(resolveDeprecatedJsInterop(value, Version(3, 15, 0)), value);
       }
     });
 
-    test('allows the option on a supported SDK', () {
-      for (final value in [true, false]) {
-        for (final version in supported) {
-          checkDeprecatedJsInteropSdkSupport(value, version);
-        }
-      }
+    test('defaults to true before Dart 3.15 or on an unknown SDK', () {
+      expect(resolveDeprecatedJsInterop(null, Version(3, 14, 1)), isTrue);
+      expect(resolveDeprecatedJsInterop(null, null), isTrue);
     });
 
-    test('skips the check if the option or version is unknown', () {
-      for (final version in [...tooOld, null]) {
-        checkDeprecatedJsInteropSdkSupport(null, version);
+    test('defaults to false from the first Dart 3.15 prerelease on', () {
+      for (final version in ['3.15.0-0.0.dev', '3.15.0-edge', '3.15.0']) {
+        expect(
+          resolveDeprecatedJsInterop(null, Version.parse(version)),
+          isFalse,
+          reason: version,
+        );
       }
-      checkDeprecatedJsInteropSdkSupport(false, null);
     });
+  });
+
+  test('effectiveDeprecatedJsInterop resolves for the running SDK', () {
+    expect(
+      effectiveDeprecatedJsInterop(const BuilderOptions({})),
+      resolveDeprecatedJsInterop(null, runningSdkVersion),
+    );
+    for (final value in [true, false]) {
+      expect(
+        effectiveDeprecatedJsInterop(
+          BuilderOptions({deprecatedJsInteropOption: value}),
+        ),
+        value,
+      );
+    }
   });
 
   group('warnIfDeprecatedJsInteropWithPlatformSdk', () {
@@ -210,16 +198,7 @@ void main() {
       addTearDown(subscription.cancel);
     });
 
-    test('keeps manual flags when the option is not configured', () {
-      expect(
-        validatedDart2JsArgs(userArgs, deprecatedJsInterop: null),
-        userArgs,
-      );
-      expect(warnings.single.message, contains('--no-deprecated-js-interop'));
-      expect(warnings.single.message, isNot(contains('ignored')));
-    });
-
-    test('drops manual flags when the option is configured', () {
+    test('drops manual flags in favor of the resolved value', () {
       for (final value in [true, false]) {
         warnings.clear();
         expect(validatedDart2JsArgs(userArgs, deprecatedJsInterop: value), [
@@ -228,10 +207,7 @@ void main() {
         ]);
         expect(
           warnings.single.message,
-          contains(
-            'It is ignored because the `deprecated-js-interop` option '
-            'is set to `$value`.',
-          ),
+          contains('ignored in favor of `${deprecatedJsInteropArg(value)}`'),
         );
       }
     });
@@ -285,11 +261,8 @@ void main() {
       'js_util',
     ]);
 
-    test('keeps the platform unless the libraries are disallowed', () {
-      for (final value in [null, true]) {
-        final result = platformForDeprecatedJsInterop(platform, value);
-        expect(result, same(platform));
-      }
+    test('keeps the platform when the libraries are allowed', () {
+      expect(platformForDeprecatedJsInterop(platform, true), same(platform));
     });
 
     test('disables conditional imports of the deprecated libraries', () {
@@ -302,5 +275,35 @@ void main() {
       expect(result.supportsLibrary('html'), isTrue);
       expect(platform.supportsConditionalImportOf('html'), isTrue);
     });
+  });
+
+  // Regression test for https://github.com/dart-lang/build/issues/5268.
+  group('an unset option', () {
+    final platform = DartPlatform.register('unset_deprecated_js_interop_test', [
+      'core',
+      'html',
+      'js_interop',
+    ]);
+    final library = ModuleLibrary.fromSource(
+      AssetId('a', 'lib/a.dart'),
+      "import 'fallback.dart' if (dart.library.html) 'html_impl.dart';\n",
+    );
+
+    for (final (sdkVersion, expectedArg, expectedImport) in [
+      (Version(3, 14, 0), '--deprecated-js-interop', 'html_impl.dart'),
+      (Version(3, 15, 0), '--no-deprecated-js-interop', 'fallback.dart'),
+    ]) {
+      test('gives modules and compilers the same value on $sdkVersion', () {
+        final resolved = resolveDeprecatedJsInterop(null, sdkVersion);
+
+        expect(deprecatedJsInteropArg(resolved), expectedArg);
+        expect(
+          library.depsForPlatform(
+            platformForDeprecatedJsInterop(platform, resolved),
+          ),
+          {AssetId('a', 'lib/$expectedImport')},
+        );
+      });
+    }
   });
 }

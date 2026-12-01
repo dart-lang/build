@@ -148,9 +148,8 @@ final class EntrypointBuilderOptions {
   /// Whether dart2js allows the deprecated JS interop libraries, such as
   /// `dart:html`.
   ///
-  /// If `null` then no flag will be provided to the compiler, and the default
-  /// will be used.
-  final bool? deprecatedJsInterop;
+  /// The resolved value (see [effectiveDeprecatedJsInterop]).
+  final bool deprecatedJsInterop;
 
   EntrypointBuilderOptions({
     required this.compilers,
@@ -160,7 +159,7 @@ final class EntrypointBuilderOptions {
     this.ddcLibraryBundle = false,
     this.librariesPath,
     this.unsafeAllowUnsupportedModules = false,
-    this.deprecatedJsInterop,
+    required this.deprecatedJsInterop,
   });
 
   factory EntrypointBuilderOptions.fromOptions(BuilderOptions options) {
@@ -296,7 +295,7 @@ final class EntrypointBuilderOptions {
       ddcLibraryBundle: usesDdcLibraryBundle,
       librariesPath: librariesPath,
       unsafeAllowUnsupportedModules: unsafeAllowUnsupportedModules ?? false,
-      deprecatedJsInterop: readDeprecatedJsInteropOption(options),
+      deprecatedJsInterop: effectiveDeprecatedJsInterop(options),
     );
   }
 

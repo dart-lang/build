@@ -1,12 +1,15 @@
 ## 4.9.0-wip
 
+- Require Dart `3.14.0`.
 - Allow `build` 5.0.0.
 - Add a `deprecated-js-interop` option for the `ddc`, `ddc_modules`,
-  `dart2js_modules` and `entrypoint` builders. When set, it passes
+  `dart2js_modules` and `entrypoint` builders. It passes
   `--[no-]deprecated-js-interop` to dartdevc, dart2js, the kernel worker and
   the Frontend Server, and resolves `dart.library.*` conditional imports the
-  same way the compilers do. It requires Dart SDK 3.14.0-286.0.dev or later,
-  and builders throw an error if it is set on an older SDK.
+  same way the compilers do.
+- When `deprecated-js-interop` is not set, it defaults to `false` on Dart 3.15
+  onwards (matching the SDK's new default) and to `true` before.
+  We always pass this resolved value to downstream builders.
 - Report dart2js failures with the compiler output, including the import
   paths that lead to disallowed libraries, instead of a raw dump of the exit
   code, stdout and stderr.

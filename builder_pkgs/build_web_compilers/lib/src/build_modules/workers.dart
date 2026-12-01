@@ -138,12 +138,15 @@ final frontendServerProxyDriverResource = Resource<FrontendServerProxyDriver>(
 /// FES is externally managed (such as by webdev).
 Map<String, String> frontendServerEnvironment = const {};
 
-/// The `--[no-]deprecated-js-interop` setting for the Frontend Server, or
-/// `null` to use its default.
+/// The `--[no-]deprecated-js-interop` setting for the Frontend Server.
 ///
-/// Like [frontendServerEnvironment], this must be set before the persistent
-/// FES process is started.
-bool? frontendServerDeprecatedJsInterop;
+/// Defaults to the value for the Dart SDK running the build (see
+/// [resolveDeprecatedJsInterop]). Like [frontendServerEnvironment], this must
+/// be set before the persistent FES process is started.
+bool frontendServerDeprecatedJsInterop = resolveDeprecatedJsInterop(
+  null,
+  runningSdkVersion,
+);
 
 PersistentFrontendServer? __persistentFrontendServer;
 

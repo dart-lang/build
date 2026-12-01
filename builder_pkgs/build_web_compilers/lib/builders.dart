@@ -77,7 +77,7 @@ Builder ddcBuilder(BuilderOptions options) {
 
   if (_readWebHotReloadOption(options)) {
     frontendServerEnvironment = _readEnvironmentOption(options);
-    frontendServerDeprecatedJsInterop = readDeprecatedJsInteropOption(options);
+    frontendServerDeprecatedJsInterop = effectiveDeprecatedJsInterop(options);
     return DdcFrontendServerBuilder(
       librariesPath: _readLibrariesPathOption(options),
       platformSdk: _readPlatformSdkOption(options),
@@ -100,7 +100,7 @@ Builder ddcBuilder(BuilderOptions options) {
     librariesPath: _readLibrariesPathOption(options),
     platformSdk: _readPlatformSdkOption(options),
     environment: _readEnvironmentOption(options),
-    deprecatedJsInterop: readDeprecatedJsInteropOption(options),
+    deprecatedJsInterop: effectiveDeprecatedJsInterop(options),
   );
 }
 
@@ -126,7 +126,7 @@ Builder ddcKernelBuilder(BuilderOptions options) {
     useIncrementalCompiler: _readUseIncrementalCompilerOption(options),
     trackUnusedInputs: _readTrackInputsCompilerOption(options),
     platformSdk: _readPlatformSdkOption(options),
-    deprecatedJsInterop: readDeprecatedJsInteropOption(options),
+    deprecatedJsInterop: effectiveDeprecatedJsInterop(options),
   );
 }
 
@@ -266,8 +266,7 @@ void _ensureSamePlatformOptions(BuilderOptions options) {
   }
 }
 
-/// Throws if `deprecated-js-interop` differs between builders, or if it is
-/// set and the Dart SDK running the build doesn't support it.
+/// Throws if `deprecated-js-interop` differs between builders.
 ///
 /// Modules are computed with the same conditional import resolution as the
 /// compilers use, so all of these builders must agree on the option.
@@ -275,7 +274,6 @@ void _ensureSameDeprecatedJsInteropOptions(BuilderOptions options) {
   final deprecatedJsInterop = readDeprecatedJsInteropOption(options);
   final previous = _lastDeprecatedJsInteropValue;
   if (previous == null) {
-    checkDeprecatedJsInteropSdkSupport(deprecatedJsInterop, runningSdkVersion);
     _lastDeprecatedJsInteropValue = (deprecatedJsInterop,);
   } else if (previous.$1 != deprecatedJsInterop) {
     throw ArgumentError(
@@ -290,13 +288,13 @@ void _ensureSameDeprecatedJsInteropOptions(BuilderOptions options) {
   }
 }
 
-/// Returns [platform] adjusted for the `deprecated-js-interop` option.
+/// Returns [platform] considering [effectiveDeprecatedJsInterop].
 DartPlatform _platformForOptions(
   DartPlatform platform,
   BuilderOptions options,
 ) => platformForDeprecatedJsInterop(
   platform,
-  readDeprecatedJsInteropOption(options),
+  effectiveDeprecatedJsInterop(options),
 );
 
 bool _readUseIncrementalCompilerOption(BuilderOptions options) {
