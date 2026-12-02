@@ -127,6 +127,27 @@ loader: .dart.js
         );
         expect(options.deprecatedJsInterop, value);
       });
+
+      test('uses a manual $value dart2js arg if the option is unset', () {
+        final options = EntrypointBuilderOptions.fromOptions(
+          BuilderOptions({
+            'compiler': 'dart2js',
+            'dart2js_args': [deprecatedJsInteropArg(value)],
+          }),
+        );
+        expect(options.deprecatedJsInterop, value);
+      });
     }
+
+    test('prefers the option over a manual dart2js arg', () {
+      final options = EntrypointBuilderOptions.fromOptions(
+        const BuilderOptions({
+          'compiler': 'dart2js',
+          'dart2js_args': ['--no-deprecated-js-interop'],
+          'deprecated-js-interop': true,
+        }),
+      );
+      expect(options.deprecatedJsInterop, isTrue);
+    });
   });
 }

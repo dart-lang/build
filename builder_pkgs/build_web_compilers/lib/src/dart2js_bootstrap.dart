@@ -243,12 +243,14 @@ final _dart2jsVmArgs = () {
 }();
 
 void _warnManualDeprecatedJsInteropArg(String arg, bool deprecatedJsInterop) {
+  final ignoredMessage = parseDeprecatedJsInteropArg(arg) == deprecatedJsInterop
+      ? ''
+      : ' It is ignored in favor of '
+            '`${deprecatedJsInteropArg(deprecatedJsInterop)}`.';
   log.warning(
     'Detected a manual deprecated JS interop dart2js argument `$arg`, '
     'this should be configured using the `$deprecatedJsInteropOption` '
     'option in the `global_options` of build.yaml instead, so that every '
-    'compiler uses the same value. It is ignored in favor of '
-    '`${deprecatedJsInteropArg(deprecatedJsInterop)}`, from the '
-    '`$deprecatedJsInteropOption` option or its SDK\'s default.',
+    'compiler uses the same value.$ignoredMessage',
   );
 }

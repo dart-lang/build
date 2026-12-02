@@ -198,18 +198,23 @@ void main() {
       addTearDown(subscription.cancel);
     });
 
-    test('drops manual flags in favor of the resolved value', () {
-      for (final value in [true, false]) {
-        warnings.clear();
-        expect(validatedDart2JsArgs(userArgs, deprecatedJsInterop: value), [
-          '-O4',
-          '--minify',
-        ]);
-        expect(
-          warnings.single.message,
-          contains('ignored in favor of `${deprecatedJsInteropArg(value)}`'),
-        );
-      }
+    test('drops manual flags, which only the option overrides', () {
+      // `userArgs` has `--no-deprecated-js-interop`.
+      expect(validatedDart2JsArgs(userArgs, deprecatedJsInterop: false), [
+        '-O4',
+        '--minify',
+      ]);
+      expect(warnings.single.message, isNot(contains('ignored')));
+
+      warnings.clear();
+      expect(validatedDart2JsArgs(userArgs, deprecatedJsInterop: true), [
+        '-O4',
+        '--minify',
+      ]);
+      expect(
+        warnings.single.message,
+        contains('ignored in favor of `--deprecated-js-interop`'),
+      );
     });
 
     test('warns about, but keeps, other overlapping flags', () {

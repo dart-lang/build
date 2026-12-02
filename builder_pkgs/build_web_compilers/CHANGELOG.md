@@ -8,8 +8,8 @@
   the Frontend Server, and resolves `dart.library.*` conditional imports the
   same way the compilers do.
 - When `deprecated-js-interop` is not set, it defaults to `false` on Dart 3.15
-  onwards (matching the SDK's new default) and to `true` before.
-  We always pass this resolved value to downstream builders.
+  onwards, including 3.15 dev releases (matching the SDK's new default), and
+  to `true` before. We always pass this resolved value to downstream builders.
 - Report dart2js failures with the compiler output, including the import
   paths that lead to disallowed libraries, instead of a raw dump of the exit
   code, stdout and stderr.

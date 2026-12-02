@@ -285,6 +285,14 @@ final class EntrypointBuilderOptions {
       }
     }
 
+    // Respect a manually passed 'deprecated-js-interop' flag in dart2js_args.
+    final manualDeprecatedJsInterop = compilers
+        .where((c) => c.compiler == WebCompiler.Dart2Js)
+        .expand((c) => c.compilerArguments)
+        .map(parseDeprecatedJsInteropArg)
+        .nonNulls
+        .lastOrNull;
+
     return EntrypointBuilderOptions(
       compilers: compilers,
       nativeNullAssertions: nativeNullAssertions,
@@ -295,7 +303,10 @@ final class EntrypointBuilderOptions {
       ddcLibraryBundle: usesDdcLibraryBundle,
       librariesPath: librariesPath,
       unsafeAllowUnsupportedModules: unsafeAllowUnsupportedModules ?? false,
-      deprecatedJsInterop: effectiveDeprecatedJsInterop(options),
+      deprecatedJsInterop: resolveDeprecatedJsInterop(
+        readDeprecatedJsInteropOption(options) ?? manualDeprecatedJsInterop,
+        runningSdkVersion,
+      ),
     );
   }
 
