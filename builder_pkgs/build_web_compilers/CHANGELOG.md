@@ -1,5 +1,9 @@
-## 4.9.1-wip
+## 4.10.0-wip
 
+- Require Dart `3.14.0`.
+- When `deprecated-js-interop` is not set, it defaults to `false` on Dart 3.15
+  onwards, including 3.15 dev releases (matching the SDK's new default), and
+  to `true` before. We always pass this resolved value to downstream builders.
 - Fix builds with the Frontend Server builders not recovering from a failed
   compile. They could keep failing for code that is correct, with errors like
   `Undefined name` or `Could not find summary for library`, or hang, until the

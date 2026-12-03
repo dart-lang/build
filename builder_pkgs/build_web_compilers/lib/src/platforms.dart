@@ -20,19 +20,19 @@ const deprecatedJsInteropLibraries = {
 };
 
 /// Returns [platform] as the compilers see it when compiling with
-/// [deprecatedJsInterop] (`null` means the compiler default).
+/// [deprecatedJsInterop].
 ///
 /// With `--no-deprecated-js-interop`, `dart.library.<name>` is `false` for
 /// every library in [deprecatedJsInteropLibraries], so conditional imports
 /// must resolve the same way when computing modules.
 DartPlatform platformForDeprecatedJsInterop(
   DartPlatform platform,
-  bool? deprecatedJsInterop,
-) => deprecatedJsInterop == false
-    ? platform.withLibrariesUnavailableToConditions(
+  bool deprecatedJsInterop,
+) => deprecatedJsInterop
+    ? platform
+    : platform.withLibrariesUnavailableToConditions(
         deprecatedJsInteropLibraries,
-      )
-    : platform;
+      );
 
 /// `dart:` SDK libraries available in every platform supported by
 /// build_web_compilers.
