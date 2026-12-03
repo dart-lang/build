@@ -189,8 +189,8 @@ bool isDeprecatedJsInteropArg(String arg) =>
 /// The SDK version from which [deprecatedJsInteropOption] defaults to `false`.
 final deprecatedJsInteropOffByDefaultSdkVersion = Version.parse('3.15.0-0');
 
-/// Returns [configured] if set. Otherwise `true` before or at
-/// [deprecatedJsInteropOffByDefaultSdkVersion], and `false` after.
+/// Returns [configured] if set. Otherwise `true` before
+/// [deprecatedJsInteropOffByDefaultSdkVersion], and `false` at or after.
 bool resolveDeprecatedJsInterop(bool? configured, Version? sdkVersion) {
   if (configured != null) return configured;
   // Return 'true' for an unknown `sdkVersion` as fallback.
