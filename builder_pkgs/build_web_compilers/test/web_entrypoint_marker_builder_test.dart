@@ -282,6 +282,12 @@ void main() {
       result.readerWriter.testing.assetsRead,
       containsAll([imported, dependency]),
     );
+    // DDC builds of other packages can't read the entrypoint's module, and
+    // take the sources of the app from here.
+    expect(
+      frontendServerState.appSources,
+      unorderedEquals([entrypoint, imported, dependency]),
+    );
   });
 
   test(
@@ -387,6 +393,7 @@ void _resetFrontendServerState() {
   frontendServerState
     ..entrypointAssetId = null
     ..stagedEntrypointAssetId = null
+    ..appSources = const []
     ..needsRecompileRestart = false
     ..fesScratchSpace = null;
 }

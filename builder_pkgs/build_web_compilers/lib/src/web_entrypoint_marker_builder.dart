@@ -93,20 +93,23 @@ class WebEntrypointMarkerBuilder implements Builder {
     // without that, this step is skipped in a new process too, and the DDC
     // builds neither know the entrypoint nor find its staged copy.
     final scratchSpace = await buildStep.fetchResource(scratchSpaceResource);
-    final sources = await _transitiveSources(entrypointAssetId, buildStep);
+    final appSources = {
+      entrypointAssetId,
+      ...await _transitiveSources(entrypointAssetId, buildStep),
+    }.toList();
     await buildStep.trackStage(
       'EnsureAssets',
-      () =>
-          scratchSpace.ensureAssets({entrypointAssetId, ...sources}, buildStep),
+      () => scratchSpace.ensureAssets(appSources, buildStep),
     );
     frontendServerState.stagedEntrypointAssetId = entrypointAssetId;
+    // DDC builds of other packages can't read the entrypoint's module. They
+    // use this list when they need the sources of the whole app.
+    frontendServerState.appSources = appSources;
   }
 
-  /// Returns the sources of the module of [entrypoint] and of all modules it
-  /// depends on.
+  /// Returns transitive source files for [entrypoint]'s module.
   ///
-  /// Returns no sources if [entrypoint] has no module, and only the sources of
-  /// its own module if a dependency is missing: the DDC builds report that.
+  /// Ignores missing modules since they are reported by DDC builds later.
   Future<Iterable<AssetId>> _transitiveSources(
     AssetId entrypoint,
     BuildStep buildStep,

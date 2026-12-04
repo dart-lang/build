@@ -80,8 +80,9 @@ class FrontendServerState {
     return false;
   }
 
-  /// The sources of all modules of the app, as of the last time the
-  /// entrypoint's module was built in this process.
+  /// The sources of all modules of the app, as of the last time
+  /// `WebEntrypointMarkerBuilder` ran or the entrypoint's module was built in
+  /// this process.
   List<AssetId> appSources = const [];
 
   /// The failure of the most recent compilation, or `null` if it succeeded.
