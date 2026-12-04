@@ -30,7 +30,7 @@ Future<void> bootstrapDart2Js(
   String entrypointExtension = jsEntrypointExtension,
   String? librariesPath,
   bool unsafeAllowUnsupportedModules = false,
-  bool? deprecatedJsInterop,
+  required bool deprecatedJsInterop,
 }) => _resourcePool.withResource(
   () => _bootstrapDart2Js(
     buildStep,
@@ -52,7 +52,7 @@ Future<void> _bootstrapDart2Js(
   required String entrypointExtension,
   String? librariesPath,
   bool unsafeAllowUnsupportedModules = false,
-  bool? deprecatedJsInterop,
+  required bool deprecatedJsInterop,
 }) async {
   final dartEntrypointId = buildStep.inputId;
   final moduleId = dartEntrypointId.changeExtension(
@@ -113,7 +113,7 @@ Future<void> _bootstrapDart2Js(
         '--enable-experiment=$experiment',
       if (nativeNullAssertions != null)
         '--${nativeNullAssertions ? '' : 'no-'}native-null-assertions',
-      ?deprecatedJsInteropArg(deprecatedJsInterop),
+      deprecatedJsInteropArg(deprecatedJsInterop),
       '-o$jsOutputPath',
       '$dartUri',
     ];
@@ -203,12 +203,12 @@ String dart2JsFailureMessage(AssetId entrypoint, ProcessResult result) {
 ///
 /// Warns about arguments that overlap with ones that we want you to configure
 /// in a different way. Arguments that are configured by builder options, which
-/// are added separately, are removed: when [deprecatedJsInterop] is
-/// configured, any manual `--[no-]deprecated-js-interop` argument is dropped,
-/// since dart2js rejects getting both forms.
+/// are added separately, are removed: any manual
+/// `--[no-]deprecated-js-interop` argument is dropped in favor of
+/// [deprecatedJsInterop], since dart2js rejects getting both forms.
 List<String> validatedDart2JsArgs(
   List<String> userArgs, {
-  required bool? deprecatedJsInterop,
+  required bool deprecatedJsInterop,
 }) {
   final validArgs = <String>[];
   for (final arg in userArgs) {
@@ -227,7 +227,7 @@ List<String> validatedDart2JsArgs(
       );
     } else if (isDeprecatedJsInteropArg(arg)) {
       _warnManualDeprecatedJsInteropArg(arg, deprecatedJsInterop);
-      if (deprecatedJsInterop != null) continue;
+      continue;
     }
     validArgs.add(arg);
   }
@@ -242,15 +242,15 @@ final _dart2jsVmArgs = () {
   return env?.split(' ') ?? <String>[];
 }();
 
-void _warnManualDeprecatedJsInteropArg(String arg, bool? deprecatedJsInterop) {
-  final ignored = deprecatedJsInterop == null
+void _warnManualDeprecatedJsInteropArg(String arg, bool deprecatedJsInterop) {
+  final ignoredMessage = parseDeprecatedJsInteropArg(arg) == deprecatedJsInterop
       ? ''
-      : ' It is ignored because the `$deprecatedJsInteropOption` option is '
-            'set to `$deprecatedJsInterop`.';
+      : ' It is ignored in favor of '
+            '`${deprecatedJsInteropArg(deprecatedJsInterop)}`.';
   log.warning(
     'Detected a manual deprecated JS interop dart2js argument `$arg`, '
     'this should be configured using the `$deprecatedJsInteropOption` '
     'option in the `global_options` of build.yaml instead, so that every '
-    'compiler uses the same value.$ignored',
+    'compiler uses the same value.$ignoredMessage',
   );
 }

@@ -45,7 +45,7 @@ jobs:
     needs: package
     permissions:
       id-token: write
-    uses: dart-lang/setup-dart/.github/workflows/publish.yml@a5bff6576dfc51b47eb77d4b7084bba6a4daf8d2
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@40657d0d0732d6fd3809f5841380e7519e355b50
     with:
       working-directory: ${{ needs.package.outputs.directory }}
       use-flutter: false

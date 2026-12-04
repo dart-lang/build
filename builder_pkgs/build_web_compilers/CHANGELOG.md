@@ -1,4 +1,30 @@
-## 4.9.0-wip
+## 4.10.1-wip
+
+- Fix DDC + Frontend Server builds failing or hanging in a new process when a
+  source changed since the last build and the build cache is warm. The
+  entrypoint marker builder now stages all sources the entrypoint reaches and
+  runs again when one of them changes.
+
+## 4.10.0
+
+- Require Dart `3.14.0`.
+- When `deprecated-js-interop` is not set, it defaults to `false` on Dart 3.15
+  onwards, including 3.15 dev releases (matching the SDK's new default), and
+  to `true` before. We always pass this resolved value to downstream builders.
+- Fix builds with the Frontend Server builders not recovering from a failed
+  compile. They could keep failing for code that is correct, with errors like
+  `Undefined name` or `Could not find summary for library`, or hang, until the
+  build cache was deleted:
+  - Files invalidated by a rejected recompile are sent again until a recompile
+    is accepted, instead of only the files that changed in the current build.
+  - A build step no longer waits forever for the failed compile of another
+    step.
+  - A build step that fails stages and depends on the whole app, so it is not
+    left with the error of a library it does not depend on.
+  - A failed first compile of a process is followed by a full recompile
+    instead of repeating `compile`.
+
+## 4.9.0
 
 - Allow `build` 5.0.0.
 - Add a `deprecated-js-interop` option for the `ddc`, `ddc_modules`,
@@ -12,10 +38,6 @@
   code, stdout and stderr.
 - Log kernel worker arguments at the fine level instead of including them in
   kernel compilation errors.
-- Fix DDC + Frontend Server builds failing or hanging in a new process when a
-  source changed since the last build and the build cache is warm. The
-  entrypoint marker builder now stages all sources the entrypoint reaches and
-  runs again when one of them changes.
 
 ## 4.8.12
 

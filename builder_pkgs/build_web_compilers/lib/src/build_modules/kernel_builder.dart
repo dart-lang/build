@@ -73,9 +73,9 @@ class KernelBuilder implements Builder {
   /// Whether the kernel worker allows the deprecated JS interop libraries,
   /// such as `dart:html`.
   ///
-  /// If `null` then no flag is passed to the kernel worker, and its default is
-  /// used.
-  final bool? deprecatedJsInterop;
+  /// If omitted, defaults to the SDK's default (see
+  /// [resolveDeprecatedJsInterop]).
+  final bool deprecatedJsInterop;
 
   KernelBuilder({
     required this.platform,
@@ -87,8 +87,12 @@ class KernelBuilder implements Builder {
     this.trackUnusedInputs = false,
     String? platformSdk,
     String? kernelTargetName,
-    this.deprecatedJsInterop,
-  }) : platformSdk = platformSdk ?? sdkDir,
+    bool? deprecatedJsInterop,
+  }) : deprecatedJsInterop = resolveDeprecatedJsInterop(
+         deprecatedJsInterop,
+         runningSdkVersion,
+       ),
+       platformSdk = platformSdk ?? sdkDir,
        kernelTargetName = kernelTargetName ?? platform.name,
        librariesPath =
            librariesPath ??
@@ -152,7 +156,7 @@ Future<void> _createKernel({
   required bool useIncrementalCompiler,
   required bool trackUnusedInputs,
   required Iterable<String> experiments,
-  required bool? deprecatedJsInterop,
+  required bool deprecatedJsInterop,
 }) async {
   final request = WorkRequest();
   final scratchSpace = await buildStep.fetchResource(scratchSpaceResource);
@@ -418,7 +422,7 @@ Future<void> _addRequestArguments(
   Iterable<String> experiments, {
   File? usedInputsFile,
   Map<String, AssetId>? kernelInputPathToId,
-  bool? deprecatedJsInterop,
+  required bool deprecatedJsInterop,
 }) async {
   // Add all kernel outlines as summary inputs, with digests.
   final inputs = await Future.wait(
@@ -446,7 +450,7 @@ Future<void> _addRequestArguments(
     summaryOnly ? '--summary-only' : '--no-summary-only',
     '--target=$targetName',
     '--libraries-file=${p.toUri(librariesPath)}',
-    ?deprecatedJsInteropArg(deprecatedJsInterop),
+    deprecatedJsInteropArg(deprecatedJsInterop),
     if (useIncrementalCompiler) ...[
       '--reuse-compiler-result',
       '--use-incremental-compiler',

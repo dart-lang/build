@@ -158,17 +158,18 @@ const deprecatedJsInteropOption = 'deprecated-js-interop';
 
 /// Returns the value of the [deprecatedJsInteropOption] in [options], or
 /// `null` if it is not configured.
+///
+/// Use [effectiveDeprecatedJsInterop] instead for the actual value passed
+/// through to builders.
 bool? readDeprecatedJsInteropOption(BuilderOptions options) =>
     options.config[deprecatedJsInteropOption] as bool?;
 
-/// The compiler argument for [deprecatedJsInterop], or `null` if it is not
-/// configured and the compiler default should be used.
+/// The compiler argument for [deprecatedJsInterop].
 ///
 /// Only one of `--deprecated-js-interop` or `--no-deprecated-js-interop` may
 /// be passed to a compiler, so this is the only place that creates them.
-String? deprecatedJsInteropArg(bool? deprecatedJsInterop) =>
+String deprecatedJsInteropArg(bool deprecatedJsInterop) =>
     switch (deprecatedJsInterop) {
-      null => null,
       true => '--deprecated-js-interop',
       false => '--no-deprecated-js-interop',
     };
@@ -185,9 +186,24 @@ bool? parseDeprecatedJsInteropArg(String arg) => switch (arg) {
 bool isDeprecatedJsInteropArg(String arg) =>
     parseDeprecatedJsInteropArg(arg) != null;
 
-/// The first Dart SDK version whose compilers support
-/// `--[no-]deprecated-js-interop`.
-final minDeprecatedJsInteropSdkVersion = Version.parse('3.14.0-286.0.dev');
+/// The SDK version from which [deprecatedJsInteropOption] defaults to `false`.
+final deprecatedJsInteropOffByDefaultSdkVersion = Version.parse('3.15.0-0');
+
+/// Returns [configured] if set. Otherwise `true` before
+/// [deprecatedJsInteropOffByDefaultSdkVersion], and `false` at or after.
+bool resolveDeprecatedJsInterop(bool? configured, Version? sdkVersion) {
+  if (configured != null) return configured;
+  // Return 'true' for an unknown `sdkVersion` as fallback.
+  if (sdkVersion == null) return true;
+  return sdkVersion < deprecatedJsInteropOffByDefaultSdkVersion;
+}
+
+/// Returns the `deprecated-js-interop` value for [options] on the running SDK.
+bool effectiveDeprecatedJsInterop(BuilderOptions options) =>
+    resolveDeprecatedJsInterop(
+      readDeprecatedJsInteropOption(options),
+      runningSdkVersion,
+    );
 
 /// The version of the Dart SDK running the build, or `null` if it can't be
 /// parsed from [Platform.version].
@@ -203,28 +219,11 @@ Version? parseSdkVersion(String platformVersion) {
   }
 }
 
-/// Throws if [deprecatedJsInterop] is configured but [sdkVersion] is too old
-/// to support `--[no-]deprecated-js-interop`.
-///
-/// The check is skipped if [deprecatedJsInterop] or [sdkVersion] is `null`.
-void checkDeprecatedJsInteropSdkSupport(
-  bool? deprecatedJsInterop,
-  Version? sdkVersion,
-) {
-  if (deprecatedJsInterop == null || sdkVersion == null) return;
-  if (sdkVersion >= minDeprecatedJsInteropSdkVersion) return;
-  throw ArgumentError(
-    'The `$deprecatedJsInteropOption` option requires Dart SDK '
-    '$minDeprecatedJsInteropSdkVersion or later, but the build is running on '
-    'Dart SDK $sdkVersion. Upgrade the Dart SDK or remove the option.',
-  );
-}
-
 /// Warns if both [deprecatedJsInterop] and [platformSdk] are configured.
 ///
-/// [checkDeprecatedJsInteropSdkSupport] only checks the Dart SDK running the
-/// build, whose compilers receive `--[no-]deprecated-js-interop`, so the
-/// platform libraries from a custom [platformSdk] might not match them.
+/// This package's SDK constraint only checks the Dart SDK running the build,
+/// whose compilers receive `--[no-]deprecated-js-interop`, so the platform
+/// libraries from a custom [platformSdk] might not match them.
 void warnIfDeprecatedJsInteropWithPlatformSdk(
   bool? deprecatedJsInterop,
   String? platformSdk,
