@@ -1,3 +1,15 @@
+## 4.10.1-wip
+
+- Fix DDC + Frontend Server builds failing or hanging in a new process when a
+  source changed since the last build and the build cache is warm. The
+  entrypoint marker builder now stages all sources the entrypoint reaches and
+  runs again when one of them changes.
+- A DDC + Frontend Server build that doesn't know the entrypoint of the app
+  loads the one recorded by the previous build. If it can't, or can't get at a
+  generated entrypoint, it fails with an error that asks to run
+  `dart run build_runner clean`, instead of compiling its own module as if it
+  were the app.
+
 ## 4.10.0
 
 - Require Dart `3.14.0`.
