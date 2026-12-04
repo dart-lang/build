@@ -1,4 +1,4 @@
-## 4.10.0-wip
+## 4.10.0
 
 - Require Dart `3.14.0`.
 - When `deprecated-js-interop` is not set, it defaults to `false` on Dart 3.15
