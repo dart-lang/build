@@ -169,9 +169,10 @@ builders:
         - .web.entrypoint.json
     required_inputs:
       - .dart
+      - .ddc.module
     build_to: cache
     auto_apply: root_package
-    runs_before: ["build_web_compilers:ddc", "build_web_compilers:ddc_modules"]
+    runs_before: ["build_web_compilers:ddc"]
   _stack_trace_mapper_copy:
     import: "tool/copy_builder.dart"
     builder_factories:

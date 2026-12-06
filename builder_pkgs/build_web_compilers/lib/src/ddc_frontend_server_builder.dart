@@ -43,14 +43,21 @@ class DdcFrontendServerBuilder implements Builder {
       json.decode(moduleContents) as Map<String, dynamic>,
     );
     final ddcEntrypointId = module.primarySource;
-    final entrypoint = frontendServerState.entrypointAssetId;
-    final isEntrypoint = entrypoint == null
-        ? ddcEntrypointId.changeExtension('.ddc.module') == buildStep.inputId
-        : ddcEntrypointId == entrypoint;
-    if (isEntrypoint && entrypoint == null) {
-      frontendServerState.entrypointAssetId = ddcEntrypointId;
+    if (frontendServerState.entrypointAssetId == null) {
+      // `WebEntrypointMarkerBuilder` and `WebEntrypointBuilder` have not run
+      // in this process yet. That happens in a new process when modules are
+      // built again without a source having changed, for example after only a
+      // builder option changed. A step of the root package can load the
+      // entrypoint that the marker builder recorded in an earlier build.
+      await frontendServerState.checkAndDeserializeState(buildStep);
     }
-    final entrypointAssetId = frontendServerState.entrypointAssetId!;
+    final entrypointAssetId = frontendServerState.entrypointAssetId;
+    if (entrypointAssetId == null) {
+      // Without the entrypoint this module would be compiled as if it were
+      // the app.
+      throw _missingEntrypointState(buildStep, 'is not known');
+    }
+    final isEntrypoint = ddcEntrypointId == entrypointAssetId;
     final transitiveDeps = await module.computeTransitiveDependencies(
       buildStep,
     );
@@ -75,14 +82,19 @@ class DdcFrontendServerBuilder implements Builder {
     // it's a hidden output of a build phase that runs after this one; fall
     // back to the copy `WebEntrypointMarkerBuilder` staged in that case.
     //
-    // The marker builder is guaranteed to have run first not because of its
-    // `runs_before`, which can only order builders within a single package,
-    // but because the DDC builders are optional: they are demand driven from
-    // the root package's entrypoint builder, which runs after the marker.
+    // The marker builder has run first not because of its `runs_before`, which
+    // can only order builders within a single package, but because it depends
+    // on all sources of the app: it runs again whenever one of them changes,
+    // which is when a DDC build can run, in a new process too.
     final entrypointIsStaged =
         frontendServerState.stagedEntrypointAssetId == entrypointAssetId;
-    final stageEntrypoint =
-        !entrypointIsStaged || await buildStep.canRead(entrypointAssetId);
+    final stageEntrypoint = await buildStep.canRead(entrypointAssetId);
+    if (!stageEntrypoint && !entrypointIsStaged) {
+      throw _missingEntrypointState(
+        buildStep,
+        "can't be read from this package and was not staged",
+      );
+    }
     final root = getRootPackageName();
     final frontendServer = await buildStep.fetchResource(
       persistentFrontendServerResource,
@@ -224,11 +236,22 @@ class DdcFrontendServerBuilder implements Builder {
     }
   }
 
+  /// The error for a step that lacks what `WebEntrypointMarkerBuilder` sets up
+  /// for it, because that builder did not run in this process.
+  static StateError _missingEntrypointState(
+    BuildStep buildStep,
+    String problem,
+  ) => StateError(
+    'Unable to compile ${buildStep.inputId} with the Frontend Server: the '
+    'entrypoint of the app $problem. The build cache may be out of date, run '
+    '`dart run build_runner clean` and build again.',
+  );
+
   /// The sources of all modules of the app that this step can read.
   ///
   /// They come from the entrypoint's module. A step in another package can't
-  /// read that module, and uses the sources its step recorded instead. There
-  /// are none if that step hasn't run in this process yet.
+  /// read that module, and uses the sources `WebEntrypointMarkerBuilder` or
+  /// the step of that module recorded instead.
   Future<List<AssetId>> _appSources(
     BuildStep buildStep,
     AssetId entrypointAssetId,
