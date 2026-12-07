@@ -292,10 +292,12 @@ abstract class SerializerSourceClass
     return '..add($name.serializer)';
   }
 
-  /// Returns a string with `addBuilderFactory` calls to add the needed builder
+  /// Returns the `addBuilderFactory` calls to add the needed builder
   /// factories. Specify the [libraryFragment] the code will run in, so the
   /// code can be generated correctly (with or without import prefixes).
-  String generateBuilderFactoryAdders(LibraryFragment libraryFragment) {
+  Iterable<String> generateBuilderFactoryAdders(
+    LibraryFragment libraryFragment,
+  ) {
     return fields
         .where(
           (field) =>
@@ -311,8 +313,7 @@ abstract class SerializerSourceClass
           (field) =>
               '..addBuilderFactory(${field.generateFullType(libraryFragment)}, '
               ' () => ${field.generateBuilder()})',
-        )
-        .join('\n');
+        );
   }
 
   String generateSerializerDeclaration() =>

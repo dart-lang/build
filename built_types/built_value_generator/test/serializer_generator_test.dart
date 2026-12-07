@@ -104,6 +104,40 @@ abstract class Value implements Built<Value, ValueBuilder> {
 '''), contains(r'_$serializers'));
     });
 
+    test('adds each builder factory once', () async {
+      final output = await generate(r'''
+library value;
+
+import 'package:test_support/test_support.dart';
+
+part 'value.g.dart';
+
+@SerializersFor(const [Value, OtherValue])
+final Serializers serializers = _$serializers;
+
+abstract class Value implements Built<Value, ValueBuilder> {
+  static Serializer<Value> get serializer => _$valueSerializer;
+  BuiltList<int> get ints;
+  BuiltList<int> get moreInts;
+
+  Value._();
+  factory Value([void Function(ValueBuilder) updates]) = _$Value;
+}
+
+abstract class OtherValue implements Built<OtherValue, OtherValueBuilder> {
+  static Serializer<OtherValue> get serializer => _$otherValueSerializer;
+  BuiltList<int> get ints;
+  BuiltList<String> get strings;
+
+  OtherValue._();
+  factory OtherValue([void Function(OtherValueBuilder) updates]) =
+      _$OtherValue;
+}
+''');
+      expect('() => ListBuilder<int>()'.allMatches(output), hasLength(1));
+      expect('() => ListBuilder<String>()'.allMatches(output), hasLength(1));
+    });
+
     test('errors on annotation on wrong declaration', () async {
       expect(
           await generate(r'''

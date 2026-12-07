@@ -22,18 +22,10 @@ Serializers _$serializers =
           )
           ..addBuilderFactory(
             const FullType(BuiltMap, const [
-              const FullType(String),
-              const FullType.nullable(String),
+              const FullType(AssetId),
+              const FullType(Digest),
             ]),
-            () => MapBuilder<String, String?>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, const [const FullType(String)]),
-            () => ListBuilder<String>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, const [const FullType(String)]),
-            () => ListBuilder<String>(),
+            () => MapBuilder<AssetId, Digest>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltMap, const [
@@ -43,34 +35,18 @@ Serializers _$serializers =
             () => MapBuilder<AssetId, PhasedValue<AssetDeps>>(),
           )
           ..addBuilderFactory(
-            const FullType(BuiltSet, const [const FullType(AssetId)]),
-            () => SetBuilder<AssetId>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltSet, const [const FullType(AssetId)]),
-            () => SetBuilder<AssetId>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, const [const FullType(String)]),
-            () => ListBuilder<String>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltSet, const [const FullType(AssetId)]),
-            () => SetBuilder<AssetId>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltMap, const [
-              const FullType(AssetId),
-              const FullType(Digest),
-            ]),
-            () => MapBuilder<AssetId, Digest>(),
-          )
-          ..addBuilderFactory(
             const FullType(BuiltMap, const [
               const FullType(BuildStepId),
               const FullType(BuildStepResult),
             ]),
             () => MapBuilder<BuildStepId, BuildStepResult>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltMap, const [
+              const FullType(GlobId),
+              const FullType(GlobResult),
+            ]),
+            () => MapBuilder<GlobId, GlobResult>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltMap, const [
@@ -85,22 +61,10 @@ Serializers _$serializers =
           )
           ..addBuilderFactory(
             const FullType(BuiltMap, const [
-              const FullType(GlobId),
-              const FullType(GlobResult),
+              const FullType(String),
+              const FullType.nullable(String),
             ]),
-            () => MapBuilder<GlobId, GlobResult>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltSet, const [const FullType(AssetId)]),
-            () => SetBuilder<AssetId>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltSet, const [const FullType(AssetId)]),
-            () => SetBuilder<AssetId>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltSet, const [const FullType(AssetId)]),
-            () => SetBuilder<AssetId>(),
+            () => MapBuilder<String, String?>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltSet, const [const FullType(AssetId)]),
@@ -109,14 +73,6 @@ Serializers _$serializers =
           ..addBuilderFactory(
             const FullType(BuiltSet, const [const FullType(GlobId)]),
             () => SetBuilder<GlobId>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltSet, const [const FullType(AssetId)]),
-            () => SetBuilder<AssetId>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, const [const FullType(String)]),
-            () => ListBuilder<String>(),
           ))
         .build();
 

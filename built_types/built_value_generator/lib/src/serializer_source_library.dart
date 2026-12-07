@@ -231,11 +231,11 @@ abstract class SerializerSourceLibrary
             'Serializers _\$$field = (Serializers().toBuilder()${(serializeForTransitiveClasses[field]!.map(
                   (sourceClass) =>
                       sourceClass.generateTransitiveSerializerAdder(),
-                ).toList()..sort()).join('\n')}${(serializeForTransitiveClasses[field]!.map(
+                ).toList()..sort()).join('\n')}${(serializeForTransitiveClasses[field]!.expand(
                   (sourceClass) => sourceClass.generateBuilderFactoryAdders(
                     element.library.firstFragment,
                   ),
-                ).toList()..sort()).join('\n')}).build();',
+                ).toSet().toList()..sort()).join('\n')}).build();',
       )
       .join('\n');
 }

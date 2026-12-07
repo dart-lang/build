@@ -28,6 +28,9 @@
 - Bug fix: a manual builder field declared `late`, such as
   `late SimpleValueBuilder simpleValue;`, was rejected with a request to
   change its type, because the type was read from the `late` keyword.
+- Bug fix: generated serializers repeated an `addBuilderFactory` call for
+  every field of the same type, across classes and within a class. Each
+  builder factory is now added once.
 
 ## 8.13.0
 
