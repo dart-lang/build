@@ -72,20 +72,30 @@ Serializers _$serializers =
           ..add(WireNameValue.serializer)
           ..add(WireNumberEnum.serializer)
           ..addBuilderFactory(
+            const FullType(BoundGenericValue, const [const FullType(double)]),
+            () => BoundGenericValueBuilder<double>(),
+          )
+          ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(Animal)]),
             () => ListBuilder<Animal>(),
           )
           ..addBuilderFactory(
-            const FullType(BuiltList, const [const FullType(SimpleValue)]),
-            () => ListBuilder<SimpleValue>(),
+            const FullType(BuiltList, const [
+              const FullType(Foo, const [const FullType.nullable(int)]),
+            ]),
+            () => ListBuilder<Foo<int?>>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, const [const FullType(Object)]),
+            () => ListBuilder<Object>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(SimpleValue)]),
             () => ListBuilder<SimpleValue>(),
           )
           ..addBuilderFactory(
-            const FullType(BuiltList, const [const FullType(SimpleValue)]),
-            () => ListBuilder<SimpleValue>(),
+            const FullType(BuiltList, const [const FullType(String)]),
+            () => ListBuilder<String>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, const [
@@ -98,26 +108,20 @@ Serializers _$serializers =
             () => ListBuilder<int>(),
           )
           ..addBuilderFactory(
-            const FullType(BuiltMap, const [
-              const FullType(int),
-              const FullType(String),
+            const FullType(BuiltList, const [
+              const FullType.nullable(BuiltList, const [
+                const FullType.nullable(int),
+              ]),
             ]),
-            () => MapBuilder<int, String>(),
+            () => ListBuilder<BuiltList<int?>?>(),
           )
           ..addBuilderFactory(
-            const FullType(BuiltList, const [const FullType(int)]),
-            () => ListBuilder<int>(),
+            const FullType(BuiltList, const [const FullType.nullable(String)]),
+            () => ListBuilder<String?>(),
           )
           ..addBuilderFactory(
-            const FullType(BuiltSet, const [const FullType(String)]),
-            () => SetBuilder<String>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltMap, const [
-              const FullType(String),
-              const FullType(int),
-            ]),
-            () => MapBuilder<String, int>(),
+            const FullType(BuiltList, const [const FullType.nullable(int)]),
+            () => ListBuilder<int?>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltListMultimap, const [
@@ -125,28 +129,6 @@ Serializers _$serializers =
               const FullType(bool),
             ]),
             () => ListMultimapBuilder<int, bool>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltSetMultimap, const [
-              const FullType(String),
-              const FullType(bool),
-            ]),
-            () => SetMultimapBuilder<String, bool>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, const [const FullType.nullable(int)]),
-            () => ListBuilder<int?>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltSet, const [const FullType.nullable(String)]),
-            () => SetBuilder<String?>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltMap, const [
-              const FullType.nullable(String),
-              const FullType.nullable(int),
-            ]),
-            () => MapBuilder<String?, int?>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltListMultimap, const [
@@ -156,19 +138,11 @@ Serializers _$serializers =
             () => ListMultimapBuilder<int?, bool>(),
           )
           ..addBuilderFactory(
-            const FullType(BuiltSetMultimap, const [
+            const FullType(BuiltMap, const [
               const FullType(String),
-              const FullType.nullable(bool),
+              const FullType(JsonObject),
             ]),
-            () => SetMultimapBuilder<String, bool?>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, const [const FullType(int)]),
-            () => ListBuilder<int>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltSet, const [const FullType(String)]),
-            () => SetBuilder<String>(),
+            () => MapBuilder<String, JsonObject>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltMap, const [
@@ -178,11 +152,37 @@ Serializers _$serializers =
             () => MapBuilder<String, int>(),
           )
           ..addBuilderFactory(
-            const FullType(BuiltListMultimap, const [
-              const FullType(int),
-              const FullType(bool),
+            const FullType(BuiltMap, const [
+              const FullType(String),
+              const FullType.nullable(int),
             ]),
-            () => ListMultimapBuilder<int, bool>(),
+            () => MapBuilder<String, int?>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltMap, const [
+              const FullType(int),
+              const FullType(String),
+            ]),
+            () => MapBuilder<int, String>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltMap, const [
+              const FullType.nullable(String),
+              const FullType.nullable(int),
+            ]),
+            () => MapBuilder<String?, int?>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltSet, const [const FullType(Animal)]),
+            () => SetBuilder<Animal>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltSet, const [const FullType(String)]),
+            () => SetBuilder<String>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltSet, const [const FullType.nullable(String)]),
+            () => SetBuilder<String?>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltSetMultimap, const [
@@ -192,56 +192,17 @@ Serializers _$serializers =
             () => SetMultimapBuilder<String, bool>(),
           )
           ..addBuilderFactory(
-            const FullType(BuiltList, const [
-              const FullType(Foo, const [const FullType.nullable(int)]),
-            ]),
-            () => ListBuilder<Foo<int?>>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, const [
-              const FullType.nullable(BuiltList, const [
-                const FullType.nullable(int),
-              ]),
-            ]),
-            () => ListBuilder<BuiltList<int?>?>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltMap, const [
+            const FullType(BuiltSetMultimap, const [
               const FullType(String),
-              const FullType(JsonObject),
+              const FullType.nullable(bool),
             ]),
-            () => MapBuilder<String, JsonObject>(),
+            () => SetMultimapBuilder<String, bool?>(),
           )
           ..addBuilderFactory(
-            const FullType(BuiltList, const [const FullType(Animal)]),
-            () => ListBuilder<Animal>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltSet, const [const FullType(Animal)]),
-            () => SetBuilder<Animal>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, const [const FullType(String)]),
-            () => ListBuilder<String>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, const [const FullType.nullable(int)]),
-            () => ListBuilder<int?>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, const [const FullType.nullable(String)]),
-            () => ListBuilder<String?>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltMap, const [
+            const FullType(CollectionGenericValue, const [
               const FullType(String),
-              const FullType.nullable(int),
             ]),
-            () => MapBuilder<String, int?>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BuiltList, const [const FullType(Object)]),
-            () => ListBuilder<Object>(),
+            () => CollectionGenericValueBuilder<String>(),
           )
           ..addBuilderFactory(
             const FullType(GenericValue, const [
@@ -255,16 +216,6 @@ Serializers _$serializers =
           ..addBuilderFactory(
             const FullType(GenericValue, const [const FullType(String)]),
             () => GenericValueBuilder<String>(),
-          )
-          ..addBuilderFactory(
-            const FullType(BoundGenericValue, const [const FullType(double)]),
-            () => BoundGenericValueBuilder<double>(),
-          )
-          ..addBuilderFactory(
-            const FullType(CollectionGenericValue, const [
-              const FullType(String),
-            ]),
-            () => CollectionGenericValueBuilder<String>(),
           ))
         .build();
 Serializers _$moreSerializers = (Serializers().toBuilder()..add(Cat.serializer))
