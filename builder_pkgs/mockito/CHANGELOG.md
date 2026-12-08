@@ -1,4 +1,4 @@
-## 5.8.2-wip
+## 5.9.0
 
 * List the matching calls (up to 10) when `verify(...).called(...)` fails
   because of an unexpected number of calls.
