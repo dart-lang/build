@@ -1,3 +1,11 @@
+## 5.9.1-wip
+
+* When a mocked method or getter returns a class with a zero-parameter `const`
+  unnamed constructor, call that constructor for the dummy return value
+  instead of generating a fake class, or, for a `final` or `base` class,
+  instead of requiring `provideDummy`.
+  [#5035](https://github.com/dart-lang/build/issues/5035)
+
 ## 5.9.0
 
 * List the matching calls (up to 10) when `verify(...).called(...)` fails

@@ -556,6 +556,34 @@ void main() {
     );
   });
 
+  test('uses a zero-parameter const constructor for the default value of a '
+      'nice mock', () async {
+    final mocksContent = await buildWithNonNullable({
+      ...annotationsAsset,
+      'foo|lib/foo.dart': dedent('''
+        class Foo {
+          Bar m() => const Bar();
+        }
+        final class Bar {
+          const Bar();
+        }
+        '''),
+      'foo|test/foo_test.dart': '''
+        import 'package:foo/foo.dart';
+        import 'package:mockito/annotations.dart';
+
+        @GenerateNiceMocks([MockSpec<Foo>()])
+        void main() {}
+        ''',
+    });
+    expect(
+      mocksContent,
+      containsIgnoringFormatting('''
+        returnValue: _i2.Bar(),
+        returnValueForMissingStub: _i2.Bar()'''),
+    );
+  });
+
   test(
     'generates mock getters with private types, given unsupportedMembers',
     () async {
