@@ -2938,6 +2938,95 @@ void main() {
     );
   });
 
+  test('creates dummy non-null return values for classes with a zero-parameter '
+      'const constructor', () async {
+    await expectSingleNonNullableOutput(
+      dedent(r'''
+      abstract class Foo {
+        Bar m();
+      }
+      class Bar {
+        const Bar();
+      }
+      '''),
+      _containsAllOf('returnValue: _i2.Bar()'),
+    );
+  });
+
+  test('creates dummy non-null return values for generic classes with a '
+      'zero-parameter const constructor', () async {
+    await expectSingleNonNullableOutput(
+      dedent(r'''
+      abstract class Foo {
+        Bar<int> m();
+      }
+      class Bar<T> {
+        const Bar();
+      }
+      '''),
+      _containsAllOf('returnValue: _i2.Bar<int>()'),
+    );
+  });
+
+  test('creates dummy non-null return values for final classes with a '
+      'zero-parameter const constructor', () async {
+    await expectSingleNonNullableOutput(
+      dedent(r'''
+      abstract class Foo {
+        Bar m();
+      }
+      final class Bar {
+        const Bar();
+      }
+      '''),
+      _containsAllOf('returnValue: _i2.Bar()'),
+    );
+  });
+
+  test('does not call a const constructor with parameters for a dummy return '
+      'value', () async {
+    await expectSingleNonNullableOutput(
+      dedent(r'''
+      abstract class Foo {
+        Bar m();
+      }
+      class Bar {
+        const Bar([int x = 0]);
+      }
+      '''),
+      _containsAllOf('''
+        returnValue: _FakeBar_0(
+          this,
+          Invocation.method(
+            #m,
+            [],
+          ),
+        )'''),
+    );
+  });
+
+  test('does not call a const constructor of an abstract class for a dummy '
+      'return value', () async {
+    await expectSingleNonNullableOutput(
+      dedent(r'''
+      abstract class Foo {
+        Bar m();
+      }
+      abstract class Bar {
+        const Bar();
+      }
+      '''),
+      _containsAllOf('''
+        returnValue: _FakeBar_0(
+          this,
+          Invocation.method(
+            #m,
+            [],
+          ),
+        )'''),
+    );
+  });
+
   test('creates dummy non-null return values for enums', () async {
     await expectSingleNonNullableOutput(
       dedent(r'''
@@ -3402,6 +3491,21 @@ void main() {
         Bar m1() => Bar();
       }
       sealed class Bar {}
+      '''),
+      _containsAllOf('dummyValue<_i2.Bar>('),
+    );
+  });
+
+  test('does not call a const constructor of a sealed class', () async {
+    await expectSingleNonNullableOutput(
+      dedent(r'''
+      class Foo {
+        Bar m1() => Baz();
+      }
+      sealed class Bar {
+        const Bar();
+      }
+      final class Baz extends Bar {}
       '''),
       _containsAllOf('dummyValue<_i2.Bar>('),
     );

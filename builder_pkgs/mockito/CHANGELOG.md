@@ -1,3 +1,11 @@
+## 5.9.2-wip
+
+* When a mocked method or getter returns a class with a zero-parameter `const`
+  unnamed constructor, call that constructor for the dummy return value
+  instead of generating a fake class, or, for a `final` or `base` class,
+  instead of requiring `provideDummy`.
+  [#5035](https://github.com/dart-lang/build/issues/5035)
+
 ## 5.9.1
 
 * Fix "Asset URI is missing" when a mocked member returns a `sealed` class
