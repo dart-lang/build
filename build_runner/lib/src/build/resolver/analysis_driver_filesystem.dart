@@ -334,6 +334,9 @@ class _Resource implements File, Folder {
   // `File` and `Folder` methods.
 
   @override
+  ResourceProvider get provider => filesystem;
+
+  @override
   bool get exists => filesystem.exists(path);
 
   @override
