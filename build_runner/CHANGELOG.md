@@ -1,4 +1,4 @@
-## 2.17.2-wip
+## 2.17.2
 
 - Fix package resolution with analyzer 14.8 by exposing the resource provider
   for the build filesystem.
