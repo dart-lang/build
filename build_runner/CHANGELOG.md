@@ -1,3 +1,8 @@
+## 2.16.2+1
+
+- Fix package resolution with analyzer 14.8 by exposing the resource provider
+  for the build filesystem.
+
 ## 2.16.2
 
 - Support `analyzer` 14.5.0. Require `analyzer` 14.3.0.

@@ -1,3 +1,7 @@
+## 3.5.21+1
+
+- Use `build_runner` 2.16.2+1.
+
 ## 3.5.21
 
 - Use `build_runner` 2.16.2.

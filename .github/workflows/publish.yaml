@@ -17,7 +17,7 @@ jobs:
     uses: dart-lang/ecosystem/.github/workflows/publish.yaml@fc3dd9a17a8e18b3b4aa5abac8a0f4a679fe2d57
     with:
       write-comments: false
-      sdk: dev
+      sdk: "3.14.0-93.0.dev"
     permissions:
       id-token: write
       pull-requests: write
