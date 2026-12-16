@@ -8,11 +8,26 @@ import 'package:build_development_tools/analyzer_canary.dart';
 
 /// Runs the analyzer canary.
 ///
+/// With `--build-repo`, uses the packages of this repo from that checkout
+/// instead of the published ones.
+///
 /// See `.github/workflows/analyzer_canary.yaml`.
 Future<void> main(List<String> args) async {
-  if (args.length != 1) {
-    print('Usage: dart run tool/bin/analyzer_canary.dart <work_dir>');
+  final usage =
+      'Usage: dart run tool/bin/analyzer_canary.dart '
+      '[--build-repo=<dir>] <work_dir>';
+  String? buildRepo;
+  final positional = <String>[];
+  for (final arg in args) {
+    if (arg.startsWith('--build-repo=')) {
+      buildRepo = arg.substring('--build-repo='.length);
+    } else {
+      positional.add(arg);
+    }
+  }
+  if (positional.length != 1) {
+    print(usage);
     exit(64);
   }
-  await runAnalyzerCanary(args.single);
+  await runAnalyzerCanary(positional.single, buildRepo: buildRepo);
 }
