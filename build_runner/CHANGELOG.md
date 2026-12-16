@@ -1,5 +1,7 @@
 ## 2.17.2-wip
 
+- Fix package resolution with analyzer 14.8 by exposing the resource provider
+  for the build filesystem.
 - Performance: don't format the generated build script. This makes a no-op
   build about 15% faster. The script is marked
   `// dart format off` so that formatting it explicitly leaves it unchanged.
