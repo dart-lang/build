@@ -2322,6 +2322,11 @@ class _MockClassInfo {
     EnumElement(:final fields) => _typeReference(
       dartType,
     ).property(fields.firstWhere((f) => f.isEnumConstant).name!),
+    ClassElement(isConstructable: true, :final unnamedConstructor?)
+        when unnamedConstructor.isConst &&
+            unnamedConstructor.formalParameters.isEmpty =>
+      // A const constructor can't have side effects, so it is safe to call.
+      _typeReference(dartType).newInstance([]),
     ClassElement(isSealed: true) when forStubbing =>
     // A sealed class can't be faked, but one of its subclasses might be,
     // and an enum implementing it has values. This is only done for values
