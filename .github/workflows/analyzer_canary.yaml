@@ -1,5 +1,6 @@
-# Checks that the published build_runner still works with analyzer at HEAD of
-# dart-lang/sdk, so that a break reaches us before analyzer publishes it.
+# Checks that build_runner and build_test, both as published and at this
+# commit, still work with analyzer at HEAD of dart-lang/sdk, so that a break
+# reaches us before analyzer publishes it.
 #
 # Advisory: it does not run on PRs and is not a required check. GitHub emails
 # failures of scheduled runs to whoever last changed the cron line.
@@ -24,4 +25,12 @@ jobs:
         with:
           sdk: main
       - run: dart pub get
-      - run: dart run tool/bin/analyzer_canary.dart ${{ runner.temp }}/canary
+      # An analyzer crash can leave the build waiting forever, so each run has
+      # a timeout; then the second run still goes ahead.
+      - run: dart run tool/bin/analyzer_canary.dart ${{ runner.temp }}/published
+        timeout-minutes: 20
+      - if: success() || failure()
+        timeout-minutes: 20
+        run: >-
+          dart run tool/bin/analyzer_canary.dart --build-repo=.
+          ${{ runner.temp }}/head
