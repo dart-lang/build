@@ -3531,6 +3531,67 @@ void main() {
     );
   });
 
+  test('generates a fake of a subclass for a sealed return type reached only '
+      'through a type argument of a supertype', () async {
+    await expectSingleNonNullableOutput(
+      dedent(r'''
+      abstract class Box<T> {
+        T get value;
+      }
+      abstract class Foo implements Box<Bar> {}
+      sealed class Bar {}
+      class Baz implements Bar {}
+      '''),
+      _containsAllOf('returnValue: _FakeBaz_0('),
+    );
+  });
+
+  test('generates a fake of a subclass for a sealed return type reached only '
+      'through a function type argument of a supertype', () async {
+    await expectSingleNonNullableOutput(
+      dedent(r'''
+      abstract class Box<T> {
+        T get value;
+      }
+      abstract class Foo implements Box<Bar Function()> {}
+      sealed class Bar {}
+      class Baz implements Bar {}
+      '''),
+      _containsAllOf('_FakeBaz_0('),
+    );
+  });
+
+  test('imports a type reached only through a type parameter bound of a '
+      'function type argument of a supertype', () async {
+    await expectSingleNonNullableOutput(
+      dedent(r'''
+      abstract class Box<T> {
+        T get value;
+      }
+      abstract class Foo implements Box<void Function<U extends Bar>()> {}
+      sealed class Bar {}
+      class Baz implements Bar {}
+      '''),
+      _containsAllOf('U extends _i2.Bar'),
+    );
+  });
+
+  test('generates a fake of a subclass for a sealed return type reached only '
+      'through a type alias argument of a supertype', () async {
+    await expectSingleNonNullableOutput(
+      dedent(r'''
+      typedef Fn<T> = T Function();
+      abstract class Box<T> {
+        T get value;
+      }
+      abstract class Foo implements Box<Fn<Bar>> {}
+      sealed class Bar {}
+      class Baz implements Bar {}
+      '''),
+      _containsAllOf('_FakeBaz_0('),
+    );
+  });
+
   test('generates a fake of a subclass for a sealed return type', () async {
     await expectSingleNonNullableOutput(
       dedent(r'''

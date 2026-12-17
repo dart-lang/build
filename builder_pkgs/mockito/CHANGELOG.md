@@ -1,3 +1,10 @@
+## 5.9.1
+
+* Fix "Asset URI is missing" when a mocked member returns a `sealed` class
+  that the mocked class reaches only through a type argument of a supertype,
+  such as a `Cubit`'s `state`.
+  [#5301](https://github.com/dart-lang/build/issues/5301)
+
 ## 5.9.0
 
 * List the matching calls (up to 10) when `verify(...).called(...)` fails

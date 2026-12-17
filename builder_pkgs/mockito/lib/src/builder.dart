@@ -210,10 +210,18 @@ $rawOutput
 
       type.element?.accept(typeVisitor);
       type.alias?.element.accept(typeVisitor);
+      type.alias?.typeArguments.forEach(addTypesFrom);
       switch (type) {
         case final analyzer.InterfaceType interface:
           interface.typeArguments.forEach(addTypesFrom);
           interface.allSupertypes.forEach(addTypesFrom);
+        case final analyzer.FunctionType function:
+          addTypesFrom(function.returnType);
+          function.formalParameters.map((e) => e.type).forEach(addTypesFrom);
+          function.typeParameters
+              .map((e) => e.bound)
+              .nonNulls
+              .forEach(addTypesFrom);
         case final analyzer.RecordType record:
           record.positionalFields.map((e) => e.type).forEach(addTypesFrom);
           record.namedFields.map((e) => e.type).forEach(addTypesFrom);
@@ -367,8 +375,9 @@ class _TypeVisitor extends RecursiveElementVisitor2<void> {
 
   @override
   void visitClassElement(ClassElement element) {
-    _elements.add(element);
+    final alreadyVisitedElement = !_elements.add(element);
     super.visitClassElement(element);
+    if (!alreadyVisitedElement) _addDirectSubtypesOfSealed(element);
   }
 
   @override
@@ -423,6 +432,18 @@ class _TypeVisitor extends RecursiveElementVisitor2<void> {
     super.visitTypeAliasElement(element);
   }
 
+  /// Adds the direct subtypes of [element] if it is a sealed class.
+  ///
+  /// A sealed class can't be faked, so a fake of one of its subtypes may be
+  /// generated instead; that subtype must be importable. [_addType] and
+  /// [visitClassElement] both call this, since whichever reaches [element]
+  /// first marks it visited.
+  void _addDirectSubtypesOfSealed(InterfaceElement element) {
+    for (final subtype in _directSubtypesOfSealed(element)) {
+      _addType(subtype.thisType);
+    }
+  }
+
   /// Adds [type] to the collected [_elements].
   void _addType(analyzer.DartType? type) {
     if (type == null) return;
@@ -459,13 +480,7 @@ class _TypeVisitor extends RecursiveElementVisitor2<void> {
         // subclass and value.
         _addType(_futureType);
       }
-      if (!alreadyVisitedElement) {
-        // A sealed class can't be faked, so a fake of one of its subtypes may
-        // be generated instead; that subtype must be importable.
-        for (final subtype in _directSubtypesOfSealed(type.element)) {
-          _addType(subtype.thisType);
-        }
-      }
+      if (!alreadyVisitedElement) _addDirectSubtypesOfSealed(type.element);
     } else if (type is analyzer.FunctionType) {
       _addType(type.returnType);
 
