@@ -21,13 +21,21 @@ The ISS library, `iss.dart`, consists of two classes:
 
 ## Testing
 
-The unit test, `iss_dart.test`, mocks the IssLocator class:
+Run the [tests](iss_test.dart) from the Mockito package directory:
 
+```sh
+dart test example/iss/iss_test.dart
 ```
-// The Mock class uses noSuchMethod to catch all method invocations.
-class MockIssLocator extends Mock implements IssLocator {}
-```
-The tests check for two scenarios:
+
+The `@GenerateMocks([IssLocator, http.Client])` annotation generates two mocks.
+
+**ISS locator**
+
+Pass a `MockClient` to the real `IssLocator`. Since `Client.get` returns a
+`Future<http.Response>`, use `thenAnswer` with an async callback to return
+a JSON response for the expected URI. The test checks the parsed coordinates
+and verifies that the client received exactly one request, all without
+contacting the ISS API.
 
 **Spherical distance**
 : Given two predefined points on earth, verify the calculated distance
