@@ -268,6 +268,32 @@ void main() {
       });
     });
 
+    test('leaves out dependencies not fetched by pub get', () async {
+      final pubspecs = await Pubspecs.load();
+      final tester = BuildRunnerTester(pubspecs);
+      tester.writePackage(name: 'root_pkg', files: {}, pathDependencies: ['a']);
+      tester.writePackage(name: 'a', files: {});
+      tester.writePackage(name: 'unfetched_pkg', files: {});
+      await tester.run('root_pkg', 'dart pub get --offline');
+      tester.write(
+        'root_pkg/pubspec.yaml',
+        pubspecs.pubspec(
+          name: 'root_pkg',
+          pathDependencies: ['a', 'unfetched_pkg'],
+        ),
+      );
+
+      final buildPackages = await BuildPackages.forPaths(
+        BuildPaths.load(
+          p.join(tester.tempDirectory.path, 'root_pkg'),
+          buildWorkspace: false,
+        ),
+      );
+
+      expect(buildPackages['root_pkg']!.dependencies, ['a']);
+      expect(buildPackages['unfetched_pkg'], isNull);
+    });
+
     group('package with flutter dependencies', () {
       final withFlutterDeps = p.absolute('test/fixtures/flutter_pkg');
 

@@ -41,8 +41,8 @@ class BuildPackagesLoader {
 
     final buildType = paths.buildType;
 
-    final packageConfig = await loadPackageConfig(packageConfigFile);
-    final packageConfigs = packageConfig.packages.toList()
+    final config = await loadPackageConfig(packageConfigFile);
+    final packageConfigs = config.packages.toList()
       ..sort((a, b) => a.name.compareTo(b.name));
 
     String? workspaceName;
@@ -92,10 +92,14 @@ class BuildPackagesLoader {
       final packagePubspec = Pubspecs.load(
         p.join(packageConfig.root.toFilePath(), 'pubspec.yaml'),
       );
+      // A `pubspec.yaml` can name dependencies that are not in the package
+      // config because `pub get` has not run since it changed. Leave them out:
+      // the build uses the package config, and `pub get` changing it restarts
+      // the build.
       final dependencies = _depsFromYaml(
         packagePubspec,
         loadDevDependencies: isInBuild,
-      );
+      )..removeWhere((name) => config[name] == null);
       buildPackages[packageConfig.name] = BuildPackage(
         name: packageConfig.name,
         path: packageConfig.root.toFilePath(),
