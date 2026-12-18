@@ -1,5 +1,6 @@
 ## 4.10.1-wip
 
+- Allow Dart SDK 3.15.x and later 3.x releases, and 4.0 prerelease.
 - Fix DDC + Frontend Server builds failing or hanging in a new process when a
   source changed since the last build and the build cache is warm. The
   entrypoint marker builder now stages all sources the entrypoint reaches and
