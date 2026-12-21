@@ -30,6 +30,7 @@ void main() async {
       pathDependencies: ['builder_pkg'],
       files: {},
     );
+    tester.writePackage(name: 'unfetched_pkg', files: {});
 
     // Watch and initial build.
     var watch = await tester.start(
@@ -152,11 +153,22 @@ targets:
     );
     expect(output, contains('wrote 0 outputs'));
 
+    // A dependency added without `pub get` is ignored.
+    tester.write(
+      'root_pkg/pubspec.yaml',
+      pubspecs.pubspec(
+        name: 'root_pkg',
+        dependencies: ['build_runner'],
+        pathDependencies: ['builder_pkg', 'other_pkg', 'unfetched_pkg'],
+      ),
+    );
+
     // No-op change to `package_config.json` causes a build.
     tester.update(
       'root_pkg/.dart_tool/package_config.json',
       (script) => '$script\n',
     );
+    await watch.expect('compiling builders');
     await watch.expect(BuildLog.successPattern);
     await watch.kill();
 
