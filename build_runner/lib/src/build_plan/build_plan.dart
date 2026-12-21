@@ -407,7 +407,7 @@ abstract class BuildPlan implements Built<BuildPlan, BuildPlanBuilder> {
         } else if (id.isBrOutput &&
             buildSpec.buildPackages.outputPackages.contains(id.package)) {
           conflictingOutputs.add(file);
-        } else {
+        } else if (buildSpec.buildConfigs.anyMatchesAsset(id)) {
           buildInputs.updatedSources.add(id);
           buildInputs.sources.add(id);
         }

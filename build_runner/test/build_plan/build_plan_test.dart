@@ -365,6 +365,31 @@ void main() {
         expect(newPlan.buildInputs.sources, contains(newSourceId));
       });
 
+      test('new file matching no build config is not a source', () async {
+        final buildState = BuildState(
+          buildStepPlan: buildPlan.buildStepPlan,
+          sources: {assetId: null},
+        );
+        buildState.updateSourceContent(
+          assetId,
+          AssetContent.string('// a.dart'),
+        );
+        await writeBuildStateAndPlan(buildState, buildPlan);
+
+        final packageConfigId = AssetId('a', '.dart_tool/package_config.json');
+        await readerWriter.writeAsString(packageConfigId, '{}');
+        final loadedPlan = await loadPlan();
+        final updatedPlan = await loadedPlan.updateForFileChanges({
+          AssetFile.atPackagePath(packageConfigId),
+          AssetFile.inArtifactTree(packageConfigId),
+        });
+        expect(
+          updatedPlan.buildInputs.sources,
+          isNot(contains(packageConfigId)),
+        );
+        expect(updatedPlan.outputsAreUpToDate, isTrue);
+      });
+
       test('stale artifact tree file is marked as invalid output', () async {
         final buildState = BuildState(
           buildStepPlan: buildPlan.buildStepPlan,

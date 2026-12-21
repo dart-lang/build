@@ -1,3 +1,9 @@
+## 2.17.3-wip
+
+- `watch` and `serve`: don't run a build when a file that is not a build input,
+  such as `package_config.json`, is written without changing its content, or
+  when a new `build.yaml` has no effect.
+
 ## 2.17.2
 
 - Fix package resolution with analyzer 14.8 by exposing the resource provider

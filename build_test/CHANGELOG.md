@@ -1,3 +1,7 @@
+## 3.5.25-wip
+
+- Use `build_runner` 2.17.3-wip.
+
 ## 3.5.24
 
 - Use `build_runner` 2.17.2.

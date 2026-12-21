@@ -48,6 +48,13 @@ void main() async {
     tester.write('root_pkg/web/a.txt', 'updated');
     await watch.expectNoOutput(const Duration(seconds: 1));
 
+    // Compile dependency rewrite without change does not trigger a build.
+    tester.write(
+      'root_pkg/.dart_tool/package_config.json',
+      tester.read('root_pkg/.dart_tool/package_config.json')!,
+    );
+    await watch.expectNoOutput(const Duration(seconds: 1));
+
     // State on disk is updated so `build` knows to do nothing.
     var output = await tester.copyWorkspace().run(
       'root_pkg',
@@ -123,7 +130,7 @@ class TestBuilder implements Builder {
 
     // Builder config change, add a file but it has no effect.
     tester.write('root_pkg/build.yaml', '# new file, nothing here');
-    await watch.expect('wrote 0 outputs');
+    await watch.expectNoOutput(const Duration(seconds: 1));
 
     // Builder config change, update a file to change options.
     tester.write('root_pkg/build.yaml', r'''
@@ -139,11 +146,11 @@ targets:
 
     // Builder config change in dependency but it has no effect.
     tester.write('other_pkg/build.yaml', '# new file, nothing here');
-    await watch.expect('wrote 0 outputs');
+    await watch.expectNoOutput(const Duration(seconds: 1));
 
     // Builder config change in root overriding dependency but it has no effect.
     tester.write('root_pkg/other_pkg.build.yaml', '# new file, nothing here');
-    await watch.expect('wrote 0 outputs');
+    await watch.expectNoOutput(const Duration(seconds: 1));
 
     // State on disk is updated so `build` knows to do nothing.
     output = await tester.copyWorkspace().run(
@@ -152,7 +159,7 @@ targets:
     );
     expect(output, contains('wrote 0 outputs'));
 
-    // No-op change to `package_config.json` causes a build.
+    // Whitespace change to `package_config.json` causes a build.
     tester.update(
       'root_pkg/.dart_tool/package_config.json',
       (script) => '$script\n',
