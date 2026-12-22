@@ -24,6 +24,8 @@ class Foo<T> {
   Future<void>? returnsNullableFutureVoid() => Future.value();
   Future<T> returnsFuture(T x) => Future.value(x);
   Bar returnsBar(int arg) => Bar();
+  ConstBar returnsConstBar() => const ConstBar();
+  FinalConstBar returnsFinalConstBar() => const FinalConstBar();
   String Function(int x, [String s]) returnsFunction() => (x, [s = '']) => '';
   String Function(int x, {String s}) returnsFunctionNamed() =>
       (x, {s = ''}) => '';
@@ -32,6 +34,18 @@ class Foo<T> {
 class Bar {
   int get x => 0;
   int f() => 0;
+}
+
+class ConstBar {
+  const ConstBar();
+
+  String fetch() => 'Real';
+}
+
+final class FinalConstBar {
+  const FinalConstBar();
+
+  String fetch() => 'Real';
 }
 
 class _Private {}

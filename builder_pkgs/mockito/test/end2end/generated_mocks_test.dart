@@ -59,6 +59,13 @@ void main() {
       expect(foo.namedParameter(x: 42), equals('Stubbed'));
     });
 
+    test('a method returning a final class with a const constructor can be '
+        'stubbed without a dummy value', () {
+      const bar = FinalConstBar();
+      when(foo.returnsFinalConstBar()).thenReturn(bar);
+      expect(foo.returnsFinalConstBar(), same(bar));
+    });
+
     test('a getter can be stubbed', () {
       when(foo.getter).thenReturn('Stubbed');
       expect(foo.getter, equals('Stubbed'));
@@ -349,6 +356,33 @@ void main() {
             'toString()',
             contains('returnsBar(43)'),
           ),
+        ),
+      );
+    });
+
+    test('an unstubbed method returning a class with a const constructor '
+        'returns a fake', () {
+      final bar = foo.returnsConstBar();
+      expect(bar, isA<SmartFake>());
+      expect(() => bar.fetch(), throwsA(isA<FakeUsedError>()));
+    });
+
+    test('an unstubbed method returning a final class with a const '
+        'constructor returns a provided dummy', () {
+      addTearDown(resetMockitoState);
+      const dummy = FinalConstBar();
+      provideDummy<FinalConstBar>(dummy);
+      expect(foo.returnsFinalConstBar(), same(dummy));
+    });
+
+    test('an unstubbed method returning a final class with a const '
+        'constructor returns a new instance without a provided dummy', () {
+      expect(
+        foo.returnsFinalConstBar(),
+        isA<FinalConstBar>().having(
+          (bar) => identical(bar, const FinalConstBar()),
+          'is the const instance',
+          isFalse,
         ),
       );
     });

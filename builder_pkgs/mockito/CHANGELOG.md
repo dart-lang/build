@@ -1,9 +1,11 @@
 ## 5.9.2-wip
 
 * When a mocked method or getter returns a class with a zero-parameter `const`
-  unnamed constructor, call that constructor for the dummy return value
-  instead of generating a fake class, or, for a `final` or `base` class,
-  instead of requiring `provideDummy`.
+  unnamed constructor, call that constructor for the value used while stubbing
+  and verifying, instead of generating a fake class. A `final` or `base` class
+  no longer needs `provideDummy` to be stubbed, and for an unstubbed call a nice
+  mock returns its provided dummy, or else calls the constructor. Other classes
+  still get a fake for unstubbed calls.
   [#5035](https://github.com/dart-lang/build/issues/5035)
 
 ## 5.9.1

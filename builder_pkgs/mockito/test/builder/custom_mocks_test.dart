@@ -556,15 +556,15 @@ void main() {
     );
   });
 
-  test('uses a zero-parameter const constructor for the default value of a '
-      'nice mock', () async {
+  test('uses a fake for the default value of a nice mock when the returned '
+      'class has a zero-parameter const constructor', () async {
     final mocksContent = await buildWithNonNullable({
       ...annotationsAsset,
       'foo|lib/foo.dart': dedent('''
         class Foo {
           Bar m() => const Bar();
         }
-        final class Bar {
+        class Bar {
           const Bar();
         }
         '''),
@@ -580,9 +580,53 @@ void main() {
       mocksContent,
       containsIgnoringFormatting('''
         returnValue: _i2.Bar(),
-        returnValueForMissingStub: _i2.Bar()'''),
+        returnValueForMissingStub: _FakeBar_0(
+          this,
+          Invocation.method(
+            #m,
+            [],
+          ),
+        )'''),
     );
   });
+
+  for (final modifier in ['final', 'base']) {
+    test('uses a provided dummy, or else a zero-parameter const constructor, '
+        'for the default value of a nice mock when the returned class is '
+        '$modifier', () async {
+      final mocksContent = await buildWithNonNullable({
+        ...annotationsAsset,
+        'foo|lib/foo.dart': dedent('''
+          class Foo {
+            Bar m() => const Bar();
+          }
+          $modifier class Bar {
+            const Bar();
+          }
+          '''),
+        'foo|test/foo_test.dart': '''
+          import 'package:foo/foo.dart';
+          import 'package:mockito/annotations.dart';
+
+          @GenerateNiceMocks([MockSpec<Foo>()])
+          void main() {}
+          ''',
+      });
+      expect(
+        mocksContent,
+        containsIgnoringFormatting('''
+          returnValue: _i2.Bar(),
+          returnValueForMissingStub: _i3.dummyValueOrNull<_i2.Bar>(
+            this,
+            Invocation.method(
+              #m,
+              [],
+            ),
+          ) ??
+          _i2.Bar()'''),
+      );
+    });
+  }
 
   test(
     'generates mock getters with private types, given unsupportedMembers',
