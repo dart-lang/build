@@ -1,3 +1,13 @@
+## 5.9.2-wip
+
+* When a mocked method or getter returns a class with a zero-parameter `const`
+  unnamed constructor, call that constructor for the value used while stubbing
+  and verifying, instead of generating a fake class. A `final` or `base` class
+  no longer needs `provideDummy` to be stubbed, and for an unstubbed call a nice
+  mock returns its provided dummy, or else calls the constructor. Other classes
+  still get a fake for unstubbed calls.
+  [#5035](https://github.com/dart-lang/build/issues/5035)
+
 ## 5.9.1
 
 * Fix "Asset URI is missing" when a mocked member returns a `sealed` class

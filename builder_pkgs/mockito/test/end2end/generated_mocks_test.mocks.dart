@@ -39,6 +39,11 @@ class _FakeBar_1 extends _i1.SmartFake implements _i3.Bar {
     : super(parent, parentInvocation);
 }
 
+class _FakeConstBar_2 extends _i1.SmartFake implements _i3.ConstBar {
+  _FakeConstBar_2(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
 /// A class which mocks [Foo].
 ///
 /// See the documentation for Mockito's code generation for more information.
@@ -189,6 +194,22 @@ class MockFoo<T> extends _i1.Mock implements _i3.Foo<T> {
             ),
           )
           as _i3.Bar);
+
+  @override
+  _i3.ConstBar returnsConstBar() =>
+      (super.noSuchMethod(
+            Invocation.method(#returnsConstBar, []),
+            returnValue: _i3.ConstBar(),
+          )
+          as _i3.ConstBar);
+
+  @override
+  _i3.FinalConstBar returnsFinalConstBar() =>
+      (super.noSuchMethod(
+            Invocation.method(#returnsFinalConstBar, []),
+            returnValue: _i3.FinalConstBar(),
+          )
+          as _i3.FinalConstBar);
 
   @override
   String Function(int, [String]) returnsFunction() =>
@@ -357,6 +378,22 @@ class MockFooSub extends _i1.Mock implements _i5.FooSub {
             ),
           )
           as _i3.Bar);
+
+  @override
+  _i3.ConstBar returnsConstBar() =>
+      (super.noSuchMethod(
+            Invocation.method(#returnsConstBar, []),
+            returnValue: _i3.ConstBar(),
+          )
+          as _i3.ConstBar);
+
+  @override
+  _i3.FinalConstBar returnsFinalConstBar() =>
+      (super.noSuchMethod(
+            Invocation.method(#returnsFinalConstBar, []),
+            returnValue: _i3.FinalConstBar(),
+          )
+          as _i3.FinalConstBar);
 
   @override
   String Function(int, [String]) returnsFunction() =>
@@ -596,6 +633,32 @@ class MockFooWithDefaults<T> extends _i1.Mock implements _i3.Foo<T> {
             ),
           )
           as _i3.Bar);
+
+  @override
+  _i3.ConstBar returnsConstBar() =>
+      (super.noSuchMethod(
+            Invocation.method(#returnsConstBar, []),
+            returnValue: _i3.ConstBar(),
+            returnValueForMissingStub: _FakeConstBar_2(
+              this,
+              Invocation.method(#returnsConstBar, []),
+            ),
+          )
+          as _i3.ConstBar);
+
+  @override
+  _i3.FinalConstBar returnsFinalConstBar() =>
+      (super.noSuchMethod(
+            Invocation.method(#returnsFinalConstBar, []),
+            returnValue: _i3.FinalConstBar(),
+            returnValueForMissingStub:
+                (_i4.dummyValueOrNull<_i3.FinalConstBar>(
+                      this,
+                      Invocation.method(#returnsFinalConstBar, []),
+                    ) ??
+                    _i3.FinalConstBar()),
+          )
+          as _i3.FinalConstBar);
 
   @override
   String Function(int, [String]) returnsFunction() =>
@@ -930,6 +993,32 @@ class MockFooNice<T> extends _i1.Mock implements _i3.Foo<T> {
           as _i3.Bar);
 
   @override
+  _i3.ConstBar returnsConstBar() =>
+      (super.noSuchMethod(
+            Invocation.method(#returnsConstBar, []),
+            returnValue: _i3.ConstBar(),
+            returnValueForMissingStub: _FakeConstBar_2(
+              this,
+              Invocation.method(#returnsConstBar, []),
+            ),
+          )
+          as _i3.ConstBar);
+
+  @override
+  _i3.FinalConstBar returnsFinalConstBar() =>
+      (super.noSuchMethod(
+            Invocation.method(#returnsFinalConstBar, []),
+            returnValue: _i3.FinalConstBar(),
+            returnValueForMissingStub:
+                (_i4.dummyValueOrNull<_i3.FinalConstBar>(
+                      this,
+                      Invocation.method(#returnsFinalConstBar, []),
+                    ) ??
+                    _i3.FinalConstBar()),
+          )
+          as _i3.FinalConstBar);
+
+  @override
   String Function(int, [String]) returnsFunction() =>
       (super.noSuchMethod(
             Invocation.method(#returnsFunction, []),
@@ -1032,4 +1121,22 @@ class MockUsesExtTypes extends _i1.Mock implements _i3.UsesExtTypes {
             ),
           )
           as _i3.ExtOfPrivate);
+
+  @override
+  _i2.Future<_i3.ExtOfFinalConstBar> futureExtOfFinalConstBar() =>
+      (super.noSuchMethod(
+            Invocation.method(#futureExtOfFinalConstBar, []),
+            returnValue: _i2.Future<_i3.ExtOfFinalConstBar>.value(
+              (_i3.FinalConstBar() as _i3.ExtOfFinalConstBar),
+            ),
+            returnValueForMissingStub: _i2.Future<_i3.ExtOfFinalConstBar>.value(
+              ((_i4.dummyValueOrNull<_i3.FinalConstBar>(
+                        this,
+                        Invocation.method(#futureExtOfFinalConstBar, []),
+                      ) ??
+                      _i3.FinalConstBar())
+                  as _i3.ExtOfFinalConstBar),
+            ),
+          )
+          as _i2.Future<_i3.ExtOfFinalConstBar>);
 }
