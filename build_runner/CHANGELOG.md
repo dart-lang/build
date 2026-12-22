@@ -1,3 +1,10 @@
+## 2.17.3-wip
+
+- Bug fix: recompile builders when a project is copied or moved together with
+  its `.dart_tool`. Previously, a copy kept using builders compiled from the
+  original project, ignoring changes to builders in the copy.
+  [#5306](https://github.com/dart-lang/build/issues/5306)
+
 ## 2.17.2
 
 - Fix package resolution with analyzer 14.8 by exposing the resource provider

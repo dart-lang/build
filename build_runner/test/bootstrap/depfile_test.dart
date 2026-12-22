@@ -8,20 +8,37 @@ import 'package:build_runner/src/bootstrap/depfile.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+/// Escapes [path] as `dart compile` does when it writes a depfile.
+String escape(String path) =>
+    path.replaceAll(r'\', r'\\').replaceAll(' ', r'\ ');
+
 void main() {
   group('Depfile', () {
     test('parses', () async {
-      expect(Depfile.parse('output: input1 input2\n'), ['input1', 'input2']);
+      final content = Depfile.parse('output: input1 input2\n');
+      expect(content.outputPath, 'output');
+      expect(content.inputPaths, ['input1', 'input2']);
     });
 
     test('parses when filenames have spaces and backslashes', () async {
-      expect(
-        Depfile.parse(
-          r'output: input1 input2 input\ with\ space input4 path\\input5'
-          '\n',
-        ),
-        ['input1', 'input2', 'input with space', 'input4', r'path\input5'],
+      final content = Depfile.parse(
+        r'path\\output\ with\ space: '
+        r'input1 input2 input\ with\ space input4 path\\input5'
+        '\n',
       );
+      expect(content.outputPath, r'path\output with space');
+      expect(content.inputPaths, [
+        'input1',
+        'input2',
+        'input with space',
+        'input4',
+        r'path\input5',
+      ]);
+    });
+
+    test('parses empty output path if corrupt', () async {
+      expect(Depfile.parse('').outputPath, '');
+      expect(Depfile.parse('outp').outputPath, '');
     });
 
     group('checkFreshness', () {
@@ -40,7 +57,9 @@ void main() {
           ..writeAsStringSync('input1');
 
         depsFile = File(p.join(tempDir.path, 'deps.d'))
-          ..writeAsStringSync('${outputFile.path}: ${input1.path}\n');
+          ..writeAsStringSync(
+            '${escape(outputFile.path)}: ${escape(input1.path)}\n',
+          );
 
         digestFile = File(p.join(tempDir.path, 'deps.digest'));
         stampFile = File('${digestFile.path}.stamp');
@@ -86,6 +105,45 @@ void main() {
         input1.writeAsStringSync('input1 modified');
         result = depfile.checkFreshness(digestsAreFresh: false);
         expect(result.outputIsFresh, false);
+      });
+
+      test('fresh if output path is written differently', () {
+        final depfile = Depfile(
+          outputPath: p.join(tempDir.path, '.', 'output.txt'),
+          depfilePath: depsFile.path,
+          digestPath: digestFile.path,
+        )..writeDigest();
+
+        expect(
+          depfile.checkFreshness(digestsAreFresh: false).outputIsFresh,
+          true,
+        );
+      });
+
+      test('not fresh if copied from another path', () {
+        Depfile(
+          outputPath: outputFile.path,
+          depfilePath: depsFile.path,
+          digestPath: digestFile.path,
+        ).writeDigest();
+
+        final copyDir = Directory(p.join(tempDir.path, 'copy'))..createSync();
+        String copy(File file) =>
+            file.copySync(p.join(copyDir.path, p.basename(file.path))).path;
+        final depfile = Depfile(
+          outputPath: copy(outputFile),
+          depfilePath: copy(depsFile),
+          digestPath: copy(digestFile),
+        );
+
+        expect(
+          depfile.checkFreshness(digestsAreFresh: false).outputIsFresh,
+          false,
+        );
+        expect(
+          depfile.checkFreshness(digestsAreFresh: true).outputIsFresh,
+          false,
+        );
       });
     });
   });
