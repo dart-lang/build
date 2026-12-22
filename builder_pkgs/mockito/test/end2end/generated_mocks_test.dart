@@ -436,6 +436,12 @@ void main() {
         expect(usesExtTypes.extTypeReturn(2), equals(Ext(42)));
         expect(usesExtTypes.extTypeReturn(42), equals(Ext(0)));
       });
+
+      test('an unstubbed method returning a Future of an extension type over '
+          'a final class returns a value', () async {
+        final ext = await usesExtTypes.futureExtOfFinalConstBar();
+        expect(ext.bar, isA<FinalConstBar>());
+      });
     });
   });
 

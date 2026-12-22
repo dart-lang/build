@@ -2346,10 +2346,13 @@ class _MockClassInfo {
         when (element.isBase || element.isFinal) &&
             _hasConstConstructorWithoutParameters(element) =>
       // This class can't be faked. Use a dummy value provided with
-      // `provideDummy`, if any, and otherwise call the constructor.
+      // `provideDummy`, if any, and otherwise call the constructor. The
+      // parentheses keep the `??` together when an extension type wraps
+      // this value in `as`, which binds tighter.
       referImported('dummyValueOrNull', 'package:mockito/src/dummies.dart')
           .call([refer('this'), invocation], {}, [_typeReference(dartType)])
-          .ifNullThen(_typeReference(dartType).newInstance([])),
+          .ifNullThen(_typeReference(dartType).newInstance([]))
+          .parenthesized,
     ClassElement(isSealed: true) when forStubbing =>
     // A sealed class can't be faked, but one of its subclasses might be,
     // and an enum implementing it has values. This is only done for values

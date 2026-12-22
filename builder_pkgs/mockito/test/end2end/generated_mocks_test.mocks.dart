@@ -652,11 +652,11 @@ class MockFooWithDefaults<T> extends _i1.Mock implements _i3.Foo<T> {
             Invocation.method(#returnsFinalConstBar, []),
             returnValue: _i3.FinalConstBar(),
             returnValueForMissingStub:
-                _i4.dummyValueOrNull<_i3.FinalConstBar>(
-                  this,
-                  Invocation.method(#returnsFinalConstBar, []),
-                ) ??
-                _i3.FinalConstBar(),
+                (_i4.dummyValueOrNull<_i3.FinalConstBar>(
+                      this,
+                      Invocation.method(#returnsFinalConstBar, []),
+                    ) ??
+                    _i3.FinalConstBar()),
           )
           as _i3.FinalConstBar);
 
@@ -1010,11 +1010,11 @@ class MockFooNice<T> extends _i1.Mock implements _i3.Foo<T> {
             Invocation.method(#returnsFinalConstBar, []),
             returnValue: _i3.FinalConstBar(),
             returnValueForMissingStub:
-                _i4.dummyValueOrNull<_i3.FinalConstBar>(
-                  this,
-                  Invocation.method(#returnsFinalConstBar, []),
-                ) ??
-                _i3.FinalConstBar(),
+                (_i4.dummyValueOrNull<_i3.FinalConstBar>(
+                      this,
+                      Invocation.method(#returnsFinalConstBar, []),
+                    ) ??
+                    _i3.FinalConstBar()),
           )
           as _i3.FinalConstBar);
 
@@ -1121,4 +1121,22 @@ class MockUsesExtTypes extends _i1.Mock implements _i3.UsesExtTypes {
             ),
           )
           as _i3.ExtOfPrivate);
+
+  @override
+  _i2.Future<_i3.ExtOfFinalConstBar> futureExtOfFinalConstBar() =>
+      (super.noSuchMethod(
+            Invocation.method(#futureExtOfFinalConstBar, []),
+            returnValue: _i2.Future<_i3.ExtOfFinalConstBar>.value(
+              (_i3.FinalConstBar() as _i3.ExtOfFinalConstBar),
+            ),
+            returnValueForMissingStub: _i2.Future<_i3.ExtOfFinalConstBar>.value(
+              ((_i4.dummyValueOrNull<_i3.FinalConstBar>(
+                        this,
+                        Invocation.method(#futureExtOfFinalConstBar, []),
+                      ) ??
+                      _i3.FinalConstBar())
+                  as _i3.ExtOfFinalConstBar),
+            ),
+          )
+          as _i2.Future<_i3.ExtOfFinalConstBar>);
 }

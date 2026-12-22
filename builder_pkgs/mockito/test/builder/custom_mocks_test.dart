@@ -616,17 +616,54 @@ void main() {
         mocksContent,
         containsIgnoringFormatting('''
           returnValue: _i2.Bar(),
-          returnValueForMissingStub: _i3.dummyValueOrNull<_i2.Bar>(
+          returnValueForMissingStub: (_i3.dummyValueOrNull<_i2.Bar>(
             this,
             Invocation.method(
               #m,
               [],
             ),
           ) ??
-          _i2.Bar()'''),
+          _i2.Bar())'''),
       );
     });
   }
+
+  test('parenthesizes the default value of a nice mock for a final class '
+      'wrapped in an extension type', () async {
+    final mocksContent = await buildWithNonNullable({
+      ...annotationsAsset,
+      'foo|lib/foo.dart': dedent('''
+        final class Cfg {
+          const Cfg();
+        }
+        extension type Ext(Cfg c) {}
+        abstract class Svc {
+          Cfg cfg();
+          Future<Ext> fut();
+        }
+        '''),
+      'foo|test/foo_test.dart': '''
+        import 'package:foo/foo.dart';
+        import 'package:mockito/annotations.dart';
+
+        @GenerateNiceMocks([MockSpec<Svc>()])
+        void main() {}
+        ''',
+    });
+    expect(
+      mocksContent,
+      containsIgnoringFormatting('''
+        returnValueForMissingStub:
+            _i4.Future<_i2.Ext>.value(((_i3.dummyValueOrNull<_i2.Cfg>(
+              this,
+              Invocation.method(
+                #fut,
+                [],
+              ),
+            ) ??
+            _i2.Cfg()) as _i2.Ext))'''),
+    );
+  });
 
   test(
     'generates mock getters with private types, given unsupportedMembers',

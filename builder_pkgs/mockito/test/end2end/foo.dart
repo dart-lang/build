@@ -83,9 +83,13 @@ extension type Ext(int x) {}
 
 extension type ExtOfPrivate(_Private private) {}
 
+extension type ExtOfFinalConstBar(FinalConstBar bar) {}
+
 class UsesExtTypes {
   bool extTypeArg(Ext _) => true;
   Ext extTypeReturn(int _) => Ext(42);
   bool privateExtTypeArg(ExtOfPrivate _) => true;
   ExtOfPrivate privateExtTypeReturn(int _) => ExtOfPrivate(private);
+  Future<ExtOfFinalConstBar> futureExtOfFinalConstBar() =>
+      Future.value(ExtOfFinalConstBar(const FinalConstBar()));
 }
