@@ -51,5 +51,26 @@ void main() async {
 
     // Verify that the output is from the latest modified code.
     expect(tester.read('root_pkg/web/a.txt.copy'), 'a(v2)');
+
+    // Copy the workspace including `.dart_tool`, modify the builder in the
+    // copy. The original still exists and is unchanged.
+    final copy = tester.copyWorkspace();
+    copy.update(
+      'builder_pkg/lib/builder.dart',
+      (script) => script.replaceAll("'(v2)'", "'(v3)'"),
+    );
+    var output = await copy.run(
+      'root_pkg',
+      'dart run build_runner build --force-jit',
+    );
+    expect(output, contains('compiling builders'));
+    expect(copy.read('root_pkg/web/a.txt.copy'), 'a(v3)');
+
+    // The copy only needs to recompile once.
+    output = await copy.run(
+      'root_pkg',
+      'dart run build_runner build --force-jit',
+    );
+    expect(output, isNot(contains('compiling builders')));
   });
 }
