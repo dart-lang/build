@@ -1,3 +1,11 @@
+## 5.9.2-wip
+
+* Fix "Bad state: T not found" when a mocked member returns an extension type
+  with type parameters, and "Asset URI is missing" when it returns an extension
+  type whose representation type is not used elsewhere. Also fix the dummy value
+  for extension types that wrap a function type.
+  [#4495](https://github.com/dart-lang/build/issues/4495)
+
 ## 5.9.1
 
 * Fix "Asset URI is missing" when a mocked member returns a `sealed` class
