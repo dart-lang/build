@@ -1,8 +1,10 @@
 ## 2.17.3-wip
 
-- `watch` and `serve`: don't run a build when a file that is not a build input,
-  such as `package_config.json`, is written without changing its content, or
-  when a new `build.yaml` has no effect.
+- `watch`, `serve` and `daemon`: don't run a build when a file that is not a
+  build input, such as `package_config.json`, is written without changing its
+  content, or when a new `build.yaml` has no effect.
+- Bug fix: `watch`, `serve` and `daemon` now rebuild on every edit to
+  `build.yaml` that changes only `triggers`, not only on the first.
 
 ## 2.17.2
 

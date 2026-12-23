@@ -233,6 +233,7 @@ abstract class BuildPlan implements Built<BuildPlan, BuildPlanBuilder> {
       buildInputs.deletedSources.isEmpty &&
       buildInputs.invalidOutputs.isEmpty &&
       conflictingOutputs.isEmpty &&
+      !previousBuild.triggersChanged &&
       !previousBuild.phaseOptionsChangedList.contains(true) &&
       !previousBuild.postBuildOptionsChangedList.contains(true);
 
@@ -407,7 +408,11 @@ abstract class BuildPlan implements Built<BuildPlan, BuildPlanBuilder> {
         } else if (id.isBrOutput &&
             buildSpec.buildPackages.outputPackages.contains(id.package)) {
           conflictingOutputs.add(file);
-        } else if (buildSpec.buildConfigs.anyMatchesAsset(id)) {
+        } else if (buildSpec.buildConfigs.anyMatchesAsset(id) ||
+            buildStepPlan.isDeclaredOutput(id) ||
+            previousBuild.isActualPostOutput(id)) {
+          // This is a new source or a file at an output location. The check
+          // for misclassified sources moves the latter to conflicting outputs.
           buildInputs.updatedSources.add(id);
           buildInputs.sources.add(id);
         }
