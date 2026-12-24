@@ -9,6 +9,8 @@ import 'package:built_value/built_value.dart';
 
 typedef TypeDef = String Function(String a);
 
+typedef Callback<T> = void Function(T value);
+
 abstract class Mixin {
   @BuiltValueField(serialize: false)
   TypeDef get typeDef;
@@ -25,4 +27,11 @@ mixin FunctionMixin {
   Future<void> Function(int x, {int y, double z}) get mixinNamedFunction;
   Future<void> Function(int x, {required int y, required double z})
       get mixinRequiredNamedFunction;
+}
+
+mixin NullableFunctionMixin {
+  String? Function(int?, [double?]) get positional;
+  String? Function(int?, {double? y, required int? z}) get named;
+  int? Function(String?)? Function(void Function(int?)?) get nested;
+  Callback<String?> get callback;
 }
