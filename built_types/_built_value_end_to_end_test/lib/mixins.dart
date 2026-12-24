@@ -45,3 +45,15 @@ mixin ConcreteMixin implements MixinBase {
 }
 
 mixin AbstractMixin implements MixinBase {}
+
+abstract class NullableFunctionsValue
+    with NullableFunctionMixin
+    implements Built<NullableFunctionsValue, NullableFunctionsValueBuilder> {
+  @memoized
+  String? Function(int?) get describe => (value) => positional(value);
+
+  factory NullableFunctionsValue(
+          [void Function(NullableFunctionsValueBuilder) updates]) =
+      _$NullableFunctionsValue;
+  NullableFunctionsValue._();
+}
