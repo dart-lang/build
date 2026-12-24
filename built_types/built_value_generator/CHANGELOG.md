@@ -31,6 +31,9 @@
 - Bug fix: generated serializers repeated an `addBuilderFactory` call for
   every field of the same type, across classes and within a class. Each
   builder factory is now added once.
+- Bug fix: nullable parameter and return types inside a function type lost
+  their `?` in generated code. This affected `@memoized` getters, fields
+  inherited from another file and class type parameter bounds.
 
 ## 8.13.0
 
