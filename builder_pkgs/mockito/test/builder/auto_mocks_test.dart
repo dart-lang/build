@@ -481,6 +481,60 @@ void main() {
     );
   });
 
+  test(
+    'matches string literal parameter default values with backslashes',
+    () async {
+      await expectSingleNonNullableOutput(
+        dedent(r'''
+      class Foo {
+        void m([String a = r'\s+']) {}
+      }
+      '''),
+        _containsAllOf(
+          dedent2(r'''
+        void m([String? a = '\\s+']) =>
+        '''),
+        ),
+      );
+    },
+  );
+
+  test(
+    'matches string literal parameter default values with a trailing backslash',
+    () async {
+      await expectSingleNonNullableOutput(
+        dedent(r'''
+      class Foo {
+        void m([String a = '\\']) {}
+      }
+      '''),
+        _containsAllOf(
+          dedent2(r'''
+        void m([String? a = '\\']) =>
+        '''),
+        ),
+      );
+    },
+  );
+
+  test(
+    'matches string literal parameter default values with carriage returns',
+    () async {
+      await expectSingleNonNullableOutput(
+        dedent(r'''
+      class Foo {
+        void m([String a = '\r\n']) {}
+      }
+      '''),
+        _containsAllOf(
+          dedent2(r'''
+        void m([String? a = '\r\n']) =>
+        '''),
+        ),
+      );
+    },
+  );
+
   test('matches empty collection literal parameter default values', () async {
     await expectSingleNonNullableOutput(
       dedent(r'''
