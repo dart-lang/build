@@ -31,6 +31,8 @@
 - Bug fix: generated serializers repeated an `addBuilderFactory` call for
   every field of the same type, across classes and within a class. Each
   builder factory is now added once.
+- Bug fix: a `@memoized` getter returning a type from a prefixed import, such
+  as `td.Uint8List`, generated code without the prefix that didn't compile.
 
 ## 8.13.0
 

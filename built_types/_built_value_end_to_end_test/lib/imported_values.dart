@@ -17,6 +17,15 @@ abstract class ImportedValue
   prefix.SimpleValue get simpleValue;
   BuiltList<prefix.SimpleValue> get simpleValues;
 
+  @memoized
+  prefix.SimpleValue get memoizedValue => simpleValue;
+
+  @memoized
+  prefix.SimpleValue? get nullableMemoizedValue => null;
+
+  @memoized
+  List<prefix.SimpleValue> get memoizedValues => simpleValues.toList();
+
   factory ImportedValue([void Function(ImportedValueBuilder) updates]) =
       _$ImportedValue;
   ImportedValue._();

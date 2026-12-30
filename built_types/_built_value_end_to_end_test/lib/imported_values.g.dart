@@ -185,12 +185,33 @@ class _$ImportedValue extends ImportedValue {
   final prefix.SimpleValue simpleValue;
   @override
   final BuiltList<prefix.SimpleValue> simpleValues;
+  prefix.SimpleValue? __memoizedValue;
+  prefix.SimpleValue? __nullableMemoizedValue;
+  bool ___nullableMemoizedValue = false;
+  List<prefix.SimpleValue>? __memoizedValues;
 
   factory _$ImportedValue([void Function(ImportedValueBuilder)? updates]) =>
       (ImportedValueBuilder()..update(updates))._build();
 
   _$ImportedValue._({required this.simpleValue, required this.simpleValues})
       : super._();
+  @override
+  prefix.SimpleValue get memoizedValue =>
+      __memoizedValue ??= super.memoizedValue;
+
+  @override
+  prefix.SimpleValue? get nullableMemoizedValue {
+    if (!___nullableMemoizedValue) {
+      __nullableMemoizedValue = super.nullableMemoizedValue;
+      ___nullableMemoizedValue = true;
+    }
+    return __nullableMemoizedValue;
+  }
+
+  @override
+  List<prefix.SimpleValue> get memoizedValues =>
+      __memoizedValues ??= super.memoizedValues;
+
   @override
   ImportedValue rebuild(void Function(ImportedValueBuilder) updates) =>
       (toBuilder()..update(updates)).build();
