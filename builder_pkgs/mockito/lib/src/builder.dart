@@ -2337,6 +2337,22 @@ class _MockClassInfo {
     EnumElement(:final fields) => _typeReference(
       dartType,
     ).property(fields.firstWhere((f) => f.isEnumConstant).name!),
+    ClassElement() && final element
+        when forStubbing && _hasConstConstructorWithoutParameters(element) =>
+      // The value is discarded after stubbing, so calling the constructor
+      // never affects the code under test.
+      _typeReference(dartType).newInstance([]),
+    ClassElement() && final element
+        when (element.isBase || element.isFinal) &&
+            _hasConstConstructorWithoutParameters(element) =>
+      // This class can't be faked. Use a dummy value provided with
+      // `provideDummy`, if any, and otherwise call the constructor. The
+      // parentheses keep the `??` together when an extension type wraps
+      // this value in `as`, which binds tighter.
+      referImported('dummyValueOrNull', 'package:mockito/src/dummies.dart')
+          .call([refer('this'), invocation], {}, [_typeReference(dartType)])
+          .ifNullThen(_typeReference(dartType).newInstance([]))
+          .parenthesized,
     ClassElement(isSealed: true) when forStubbing =>
     // A sealed class can't be faked, but one of its subclasses might be,
     // and an enum implementing it has values. This is only done for values
@@ -2376,6 +2392,20 @@ class _MockClassInfo {
         'unknown, please report a bug.',
       ),
   };
+
+  /// Whether [element] can be instantiated with its unnamed `const`
+  /// constructor and no arguments.
+  ///
+  /// A const constructor can't have side effects, so it is safe to call for a
+  /// dummy value. It can still throw through an `assert`, which is rare
+  /// enough to accept.
+  bool _hasConstConstructorWithoutParameters(ClassElement element) {
+    if (!element.isConstructable) return false;
+    final constructor = element.unnamedConstructor;
+    return constructor != null &&
+        constructor.isConst &&
+        constructor.formalParameters.isEmpty;
+  }
 
   /// Returns a subtype of the sealed [sealedType] which can be faked, or
   /// `null` if there is none.
