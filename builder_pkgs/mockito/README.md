@@ -156,6 +156,10 @@ final future = Future.value('Stub');
 when(mock.methodThatReturnsAFuture()).thenAnswer((_) => future);
 ```
 
+The [ISS example](https://github.com/dart-lang/build/blob/master/builder_pkgs/mockito/example/iss/iss_test.dart)
+shows how to stub `http.Client.get` with `thenAnswer` and test response parsing
+without making a network request.
+
 ## Argument matchers
 
 Mockito provides the concept of the "argument matcher" (using the class

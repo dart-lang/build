@@ -14,6 +14,7 @@
 
 import 'dart:math';
 
+import 'package:http/http.dart' as http;
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:test/test.dart';
@@ -21,8 +22,25 @@ import 'package:test/test.dart';
 import 'iss.dart';
 import 'iss_test.mocks.dart';
 
-@GenerateMocks([IssLocator])
+@GenerateMocks([IssLocator, http.Client])
 void main() {
+  test('ISS locator reads the position without a network request', () async {
+    final client = MockClient();
+    final uri = Uri.parse('http://api.open-notify.org/iss-now.json');
+    when(client.get(uri)).thenAnswer(
+      (_) async => http.Response(
+        '{"iss_position":{"latitude":"51.5","longitude":"-0.125"}}',
+        200,
+      ),
+    );
+
+    final locator = IssLocator(client);
+    await locator.update();
+
+    expect(locator.currentPosition, const Point(51.5, -0.125));
+    verify(client.get(uri)).called(1);
+  });
+
   // Given two predefined points on earth,
   // verify the calculated distance between them.
   group('Spherical distance', () {
