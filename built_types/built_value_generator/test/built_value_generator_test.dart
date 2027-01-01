@@ -1126,6 +1126,37 @@ abstract class Value implements Built<Value, ValueBuilder> {
 '''), isNot(contains(r'dynamicOther')));
     });
 
+    test('keeps import prefixes on memoized getter types', () async {
+      expect(
+          await generate('''library value;
+import 'dart:math' as math;
+import 'dart:typed_data' as td;
+import 'package:built_value/built_value.dart';
+part 'value.g.dart';
+abstract class Value implements Built<Value, ValueBuilder> {
+  Value._();
+  factory Value([void Function(ValueBuilder) updates]) = _\$Value;
+  @memoized
+  math.Point<int> get point => const math.Point(1, 2);
+  @memoized
+  td.Uint8List? get bytes => null;
+  @memoized
+  List<td.Uint8List> get list => [];
+  @memoized
+  int get unprefixed => 1;
+}
+'''),
+          allOf(
+            contains(r'math.Point<int>? __point;'),
+            contains(r'td.Uint8List? __bytes;'),
+            contains(r'List<td.Uint8List>? __list;'),
+            contains(r'int? __unprefixed;'),
+            contains(r'math.Point<int> get point =>'),
+            contains(r'td.Uint8List? get bytes {'),
+            contains(r'List<td.Uint8List> get list =>'),
+          ));
+    });
+
     test('cleans generated class names for private classes', () async {
       expect(
           await generate('''library value;
@@ -1175,6 +1206,7 @@ const String builtValueSource = r'''
 library built_value;
 
 const nullable = 'nullable';
+const memoized = 'memoized';
 
 abstract class Built<V extends Built<V, B>, B extends Builder<V, B>> {
   V rebuild(updates(B builder));
