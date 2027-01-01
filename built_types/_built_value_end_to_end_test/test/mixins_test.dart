@@ -15,4 +15,27 @@ void main() {
       expect(value.shouldBeAField, 1);
     });
   });
+
+  group(NullableFunctionsValue, () {
+    final received = <String?>[];
+    final value = NullableFunctionsValue((b) => b
+      ..positional = ((x, [y]) => x?.toString())
+      ..named = ((x, {y, required z}) => z?.toString())
+      ..nested = ((f) => null)
+      ..callback = received.add);
+
+    test('passes null through inherited function fields', () {
+      expect(value.positional(null, null), null);
+      expect(value.named(null, y: null, z: null), null);
+      expect(value.nested(null), null);
+      value.callback(null);
+      expect(received, [null]);
+    });
+
+    test('caches memoized function taking and returning null', () {
+      expect(value.describe(null), null);
+      expect(value.describe(1), '1');
+      expect(value.describe, same(value.describe));
+    });
+  });
 }

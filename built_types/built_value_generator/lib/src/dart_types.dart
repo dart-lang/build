@@ -89,14 +89,14 @@ class DartTypes {
       final parameters = StringBuffer();
 
       parameters.write(
-        dartType.normalParameterTypes.map(getName).join(', '),
+        dartType.normalParameterTypes.map(_getNestedName).join(', '),
       );
 
       if (dartType.optionalParameterTypes.isNotEmpty) {
         if (parameters.isNotEmpty) parameters.write(', ');
         parameters.write('[');
         parameters.write(
-          dartType.optionalParameterTypes.map(getName).join(', '),
+          dartType.optionalParameterTypes.map(_getNestedName).join(', '),
         );
         parameters.write(']');
       }
@@ -109,22 +109,21 @@ class DartTypes {
               .where((p) => p.isOptionalNamed || p.isRequiredNamed)
               .map(
                 (p) => '${p.isRequiredNamed ? 'required ' : ''}'
-                    '${getName(p.type)} ${p.name}',
+                    '${_getNestedName(p.type)} ${p.name}',
               )
               .join(', '),
         );
         parameters.write('}');
       }
 
-      return '${getName(dartType.returnType)} Function($parameters)$suffix';
+      return '${_getNestedName(dartType.returnType)} '
+          'Function($parameters)$suffix';
     } else if (dartType is InterfaceType) {
       final typeArguments = dartType.typeArguments;
       if (typeArguments.isEmpty) {
         return dartType.element.name! + suffix;
       } else {
-        final typeArgumentsStr = typeArguments
-            .map((type) => getName(type, withNullabilitySuffix: true))
-            .join(', ');
+        final typeArgumentsStr = typeArguments.map(_getNestedName).join(', ');
         return '${dartType.element.name}<$typeArgumentsStr>$suffix';
       }
     } else if (dartType is TypeParameterType) {
@@ -143,6 +142,9 @@ class DartTypes {
       throw UnimplementedError('(${dartType.runtimeType}) $dartType');
     }
   }
+
+  static String _getNestedName(DartType dartType) =>
+      getName(dartType, withNullabilitySuffix: true);
 
   /// Turns a type name, optionally with generics, into just the type name.
   static String stripGenerics(String name) {

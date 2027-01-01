@@ -1126,6 +1126,48 @@ abstract class Value implements Built<Value, ValueBuilder> {
 '''), isNot(contains(r'dynamicOther')));
     });
 
+    test('keeps nullable types inside function types', () async {
+      expect(
+          await generate('''library value;
+import 'package:built_value/built_value.dart';
+part 'value.g.dart';
+const memoized = 'memoized';
+typedef Callback<T> = void Function(T value);
+abstract class Value implements Built<Value, ValueBuilder> {
+  Value._();
+  factory Value([void Function(ValueBuilder) updates]) = _\$Value;
+  @memoized
+  int? Function(int, int?, [String?]) get positional => throw '';
+  @memoized
+  void Function({int? x, required int? y, int z}) get named => throw '';
+  @memoized
+  void Function(int? Function(String?)?)? Function() get nested => throw '';
+  @memoized
+  Callback<String?>? get callback => throw '';
+}
+'''),
+          allOf(
+            contains('int? Function(int, int?, [String?]) get positional'),
+            contains('void Function({int? x, required int? y, int z}) '
+                'get named'),
+            contains('void Function(int? Function(String?)?)? Function() '
+                'get nested'),
+            contains('void Function(String?)? get callback'),
+          ));
+    });
+
+    test('keeps nullable types inside function type bounds', () async {
+      expect(await generate('''library value;
+import 'package:built_value/built_value.dart';
+part 'value.g.dart';
+abstract class Value<T extends void Function(int?)>
+    implements Built<Value<T>, ValueBuilder<T>> {
+  Value._();
+  factory Value([void Function(ValueBuilder<T>) updates]) = _\$Value<T>;
+}
+'''), contains(r'class _$Value<T extends void Function(int?)>'));
+    });
+
     test('cleans generated class names for private classes', () async {
       expect(
           await generate('''library value;
