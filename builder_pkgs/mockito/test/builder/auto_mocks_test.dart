@@ -4693,6 +4693,182 @@ void main() {
         ),
       );
     });
+
+    test(
+      'with bounded type parameters are supported as return types',
+      () async {
+        await expectSingleNonNullableOutput(
+          dedent('''
+        extension type E<T extends num>(Stream<T> v) implements Stream<T> {}
+        class Foo {
+          E<num> get v;
+        }
+        '''),
+          _containsAllOf(
+            'returnValue: (_i3.Stream<num>.empty() as _i2.E<num>)',
+          ),
+        );
+      },
+    );
+
+    test('with type parameters are supported inside other types', () async {
+      await expectSingleNonNullableOutput(
+        dedent('''
+        extension type E<T>(List<T> v) {}
+        class Foo {
+          Future<E<int>> get future;
+          (E<int>, {E<String> b}) get record;
+          E<int> Function() get function;
+          E<T> method<T>();
+        }
+        '''),
+        decodedMatches(
+          allOf([
+            containsIgnoringFormatting(
+              'returnValue: _i3.Future<_i2.E<int>>.value((<int>[] as _i2.E<int>))',
+            ),
+            containsIgnoringFormatting(
+              'returnValue: ((<int>[] as _i2.E<int>), b: (<String>[] as _i2.E<String>))',
+            ),
+            containsIgnoringFormatting(
+              'returnValue: () => (<int>[] as _i2.E<int>)',
+            ),
+            containsIgnoringFormatting('returnValue: (<T>[] as _i2.E<T>)'),
+          ]),
+        ),
+      );
+    });
+
+    test(
+      'with type parameters are supported as type arguments of each other',
+      () async {
+        await expectSingleNonNullableOutput(
+          dedent('''
+        extension type E<T>(T v) {}
+        class Foo {
+          E<E<int>> get v;
+        }
+        '''),
+          _containsAllOf(
+            'returnValue: ((0 as _i2.E<int>) as _i2.E<_i2.E<int>>)',
+          ),
+        );
+      },
+    );
+
+    test('with nullable representation types use null', () async {
+      await expectSingleNonNullableOutput(
+        dedent('''
+        extension type E<T>(T? v) {}
+        class Foo {
+          E<int> get v;
+        }
+        '''),
+        _containsAllOf('returnValue: (null as _i2.E<int>)'),
+      );
+    });
+
+    test(
+      'with function and record representation types are supported',
+      () async {
+        await expectSingleNonNullableOutput(
+          dedent('''
+        extension type F<T>(T Function() v) {}
+        extension type R<T>((T, {T b}) v) {}
+        class Foo {
+          F<int> get function;
+          R<int> get record;
+        }
+        '''),
+          _containsAllOf(
+            'returnValue: ((() => 0) as _i2.F<int>)',
+            'returnValue: ((0, b: 0) as _i2.R<int>)',
+          ),
+        );
+      },
+    );
+
+    test('with future representation types are supported', () async {
+      await expectSingleNonNullableOutput(
+        dedent('''
+        extension type E<T>(Future<T> v) {}
+        class Foo {
+          E<T> m<T>();
+        }
+        '''),
+        _containsAllOf(
+          '_FakeFuture_0<T>(this, Invocation.method(#m, []))) as _i3.E<T>)',
+        ),
+      );
+    });
+
+    test(
+      'use a fake of a class only reached through the representation type',
+      () async {
+        await expectSingleNonNullableOutput(
+          dedent('''
+        class Bar<T> {}
+        extension type E<T>(Bar<T> v) {}
+        class Foo {
+          E<int> get v;
+        }
+        '''),
+          _containsAllOf(
+            'class _FakeBar_0<T> extends _i1.SmartFake implements _i2.Bar<T>',
+            '(_FakeBar_0<int>(this, Invocation.getter(#v)) as _i2.E<int>)',
+          ),
+        );
+      },
+    );
+
+    test(
+      'with a private extension type as representation use its erasure',
+      () async {
+        await expectSingleNonNullableOutput(
+          dedent('''
+        extension type _P<T>(T v) {}
+        extension type E<T>._(_P<T> v) {}
+        class Foo {
+          E<int> get v;
+        }
+        '''),
+          _containsAllOf('returnValue: (0 as _i2.E<int>)'),
+        );
+      },
+    );
+
+    test(
+      'with a private representation type use a runtime dummy value',
+      () async {
+        await expectSingleNonNullableOutput(
+          dedent('''
+        class _P<T> {}
+        extension type E<T>._(_P<T> v) {}
+        class Foo {
+          E<int> get v;
+        }
+        '''),
+          _containsAllOf(
+            'returnValue: _i3.dummyValue<_i2.E<int>>(this, Invocation.getter(#v))',
+          ),
+        );
+      },
+    );
+
+    test('of JS interop types use a runtime dummy value', () async {
+      await expectSingleNonNullableOutput(
+        dedent('''
+        import 'dart:js_interop';
+        extension type E<T>(T v) {}
+        class Foo {
+          E<JSObject> get v;
+        }
+        '''),
+        _containsAllOf(
+          '(_i4.dummyValue<_i3.JSObject>(this, Invocation.getter(#v)) as _i2.E<_i3.JSObject>)',
+        ),
+      );
+    });
   });
   group('build_extensions support', () {
     test('should export mocks to different directory', () async {

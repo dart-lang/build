@@ -480,7 +480,12 @@ class _TypeVisitor extends RecursiveElementVisitor2<void> {
         // subclass and value.
         _addType(_futureType);
       }
-      if (!alreadyVisitedElement) _addDirectSubtypesOfSealed(type.element);
+      if (!alreadyVisitedElement) {
+        _addDirectSubtypesOfSealed(type.element);
+        if (type.element case ExtensionTypeElement(:final representation)) {
+          _addType(representation.type);
+        }
+      }
     } else if (type is analyzer.FunctionType) {
       _addType(type.returnType);
 
@@ -2358,16 +2363,11 @@ class _MockClassInfo {
     // since it is not possible to have a value of mixin type. But we
     // have to support this for reverse comptatibility.
     _dummyFakedValue(dartType, invocation),
-    ExtensionTypeElement(:final typeErasure)
-        when !typeErasure.containsPrivateName =>
-      _dummyValue(
-        typeErasure,
-        invocation,
-        forStubbing: forStubbing,
-      ).asA(_typeReference(dartType)),
-    ExtensionTypeElement() => _dummyValueFallbackToRuntime(
+    ExtensionTypeElement(:final representation) => _dummyExtensionTypeValue(
       dartType,
+      dartType.getGetter(representation.name!)!.returnType,
       invocation,
+      forStubbing: forStubbing,
     ),
     _ =>
       throw StateError(
@@ -2376,6 +2376,30 @@ class _MockClassInfo {
         'unknown, please report a bug.',
       ),
   };
+
+  Expression _dummyExtensionTypeValue(
+    analyzer.InterfaceType dartType,
+    analyzer.DartType representationType,
+    Expression invocation, {
+    bool forStubbing = false,
+  }) {
+    final valueType =
+        representationType.containsPrivateName
+            ? dartType.extensionTypeErasure
+            : representationType;
+    if (valueType.containsPrivateName) {
+      return _dummyValueFallbackToRuntime(dartType, invocation);
+    }
+
+    final value = _dummyValue(valueType, invocation, forStubbing: forStubbing);
+    final bindsLooserThanCast =
+        valueType is analyzer.FunctionType ||
+        valueType.isDartAsyncFuture ||
+        valueType.isDartAsyncFutureOr;
+    return (bindsLooserThanCast ? value.parenthesized : value).asA(
+      _typeReference(dartType),
+    );
+  }
 
   /// Returns a subtype of the sealed [sealedType] which can be faked, or
   /// `null` if there is none.
