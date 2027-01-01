@@ -1,3 +1,9 @@
+## 2.17.3-wip
+
+- Bug fix: `watch` no longer exits if `pubspec.yaml` gains a dependency
+  before `pub get` runs. The new dependency is used once `pub get` has run.
+  [#5292](https://github.com/dart-lang/build/issues/5292)
+
 ## 2.17.2
 
 - Fix package resolution with analyzer 14.8 by exposing the resource provider
