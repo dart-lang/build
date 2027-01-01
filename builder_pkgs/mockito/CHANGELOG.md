@@ -1,3 +1,9 @@
+## 5.9.2-wip
+
+* Fix generated default values for `String` parameters whose default contains a
+  backslash or a carriage return. For example a default of `r'\s+'` was
+  generated as `'\s+'`, which is `s+`.
+
 ## 5.9.1
 
 * Fix "Asset URI is missing" when a mocked member returns a `sealed` class

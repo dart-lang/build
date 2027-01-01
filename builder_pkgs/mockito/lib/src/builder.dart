@@ -2632,8 +2632,12 @@ class _MockClassInfo {
     } else if (constant.isString) {
       // code_builder writes all strings with single quotes.
       // Raw single quoted strings may not contain single quotes,
-      // so escape dollar signs and use a non-raw string instead.
-      final stringValue = constant.stringValue.replaceAll('\$', '\\\$');
+      // so escape backslashes, dollar signs and carriage returns and use a
+      // non-raw string instead. `literalString` escapes the rest.
+      final stringValue = constant.stringValue
+          .replaceAll(r'\', r'\\')
+          .replaceAll(r'$', r'\$')
+          .replaceAll('\r', r'\r');
       return literalString(stringValue);
     } else if (constant.isList) {
       return literalConstList([
