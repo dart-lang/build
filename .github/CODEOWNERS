@@ -4,4 +4,11 @@
 # else.
 
 *                                   @davidmorgan
-builder_pkgs/build_web_compilers/   @Markzipan @davidmorgan
+build/                              @davidmorgan @dart-lang/dart-model-team
+build_config/                       @davidmorgan @dart-lang/dart-model-team
+build_daemon/                       @davidmorgan @dart-lang/dart-model-team
+build_runner/                       @davidmorgan @dart-lang/dart-model-team
+build_test/                         @davidmorgan @dart-lang/dart-model-team
+builder_pkgs/build_web_compilers/   @Markzipan @davidmorgan @dart-lang/dart-model-team
+builder_pkgs/mockito/               @srawlins @davidmorgan
+builder_pkgs/scratch_space/         @davidmorgan @dart-lang/dart-model-team
