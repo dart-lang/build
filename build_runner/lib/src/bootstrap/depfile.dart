@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:convert/convert.dart';
 import 'package:crypto/crypto.dart';
 import 'package:meta/meta.dart';
+import 'package:path/path.dart' as p;
 
 import 'high_resolution_mtime.dart';
 
@@ -20,8 +21,7 @@ class Depfile {
   final String depfilePath;
   final String digestPath;
 
-  /// Input paths parsed from the depfile.
-  Set<String>? _depfilePaths;
+  DepfileContent? _content;
 
   Depfile({
     required this.outputPath,
@@ -32,7 +32,8 @@ class Depfile {
   /// Checks whether the inputs mentioned in the depfile are fresh.
   ///
   /// They are fresh if the output exists, the depfile exists, the digest file
-  /// exists and none of the input files has changed.
+  /// exists, the depfile was written for [outputPath] and none of the input
+  /// files has changed.
   ///
   /// Set [digestsAreFresh] if digests were very recently updated. Then, they
   /// will be re-used from disk if possible instead of recomputed.
@@ -47,7 +48,17 @@ class Depfile {
       return FreshnessResult(outputIsFresh: false);
     }
 
-    _depfilePaths ??= _readPaths();
+    final content = _content ??= _readContent();
+
+    // Paths in the depfile are absolute. If the output was copied or moved from
+    // somewhere else then they are the inputs of the original, not of this
+    // output.
+    //
+    // Canonicalize because `dart compile kernel` does. Don't use `p.equals`, it
+    // returns `false` for `/x/.dart_tool` and `./.dart_tool` in `/x`.
+    if (p.canonicalize(content.outputPath) != p.canonicalize(outputPath)) {
+      return FreshnessResult(outputIsFresh: false);
+    }
 
     // Digests are computed after the compile. If any file was modified during
     // the compile then we can't know if the output is fresh, because we can't
@@ -56,7 +67,7 @@ class Depfile {
     final stampPath = '$digestPath.stamp';
     if (File(stampPath).existsSync()) {
       if (HighResolutionMtime.hasModifiedBetween(
-        paths: _depfilePaths!,
+        paths: content.inputPaths,
         startStampPath: stampPath,
         endStampPath: digestPath,
       )) {
@@ -82,7 +93,7 @@ class Depfile {
   ///
   /// Uses the paths loaded by the most recent [checkFreshness] or
   /// [writeDigest], throws if neither was called.
-  bool isDependency(String path) => _depfilePaths!.contains(path);
+  bool isDependency(String path) => _content!.inputPaths.contains(path);
 
   /// Updates the compilation stamp to the current time then waits until the
   /// filesystem clock has advanced.
@@ -100,18 +111,14 @@ class Depfile {
   /// Writes a digest of all input files mentioned in [depfilePath] to
   /// [digestPath].
   void writeDigest() {
-    _depfilePaths = _readPaths();
+    _content = _readContent();
     File(digestPath).writeAsStringSync(_digestPaths());
   }
 
-  /// Reads input paths from the depfile.
-  Set<String> _readPaths() {
-    final depsFile = File(depfilePath).readAsStringSync();
-    return parse(depsFile);
-  }
+  DepfileContent _readContent() => parse(File(depfilePath).readAsStringSync());
 
   @visibleForTesting
-  static Set<String> parse(String deps) {
+  static DepfileContent parse(String deps) {
     // The depfile has the output path followed by a colon then a
     // space-separated list of input paths. Backslashes and spaces in paths are
     // backslash escaped.
@@ -124,8 +131,15 @@ class Depfile {
         .replaceAll(r'\\', r'\')
         .split(' ');
 
-    final result = <String>{};
-    // The first item is the output path, skip it.
+    // The first item is the output path followed by a colon. If the colon is
+    // missing then the file is corrupt: return an empty path, which won't match
+    // any output.
+    final output = items.first.replaceAll('\u0000', ' ');
+    final outputPath = output.endsWith(':')
+        ? output.substring(0, output.length - 1)
+        : '';
+
+    final inputPaths = <String>{};
     for (var i = 1; i != items.length; ++i) {
       final item = items[i];
       final path = item.replaceAll('\u0000', ' ');
@@ -136,15 +150,15 @@ class Depfile {
       if (parsedPath.startsWith('file://')) {
         parsedPath = Uri.parse(parsedPath).toFilePath();
       }
-      result.add(parsedPath);
+      inputPaths.add(parsedPath);
     }
-    return result;
+    return (outputPath: outputPath, inputPaths: inputPaths);
   }
 
   String _digestPaths() {
     final digestSink = AccumulatorSink<Digest>();
     final result = md5.startChunkedConversion(digestSink);
-    for (final path in _depfilePaths!) {
+    for (final path in _content!.inputPaths) {
       final file = File(path);
       if (file.existsSync()) {
         result.add([1]);
@@ -158,6 +172,9 @@ class Depfile {
     return base64.encode(digestSink.events.first.bytes);
   }
 }
+
+/// The output path and input paths parsed from a depfile.
+typedef DepfileContent = ({String outputPath, Set<String> inputPaths});
 
 /// Whether an output is fresh according to its depfile.
 class FreshnessResult {
