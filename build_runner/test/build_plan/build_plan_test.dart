@@ -365,6 +365,154 @@ void main() {
         expect(newPlan.buildInputs.sources, contains(newSourceId));
       });
 
+      test('new file matching no build config is not a source', () async {
+        final buildState = BuildState(
+          buildStepPlan: buildPlan.buildStepPlan,
+          sources: {assetId: null},
+        );
+        buildState.updateSourceContent(
+          assetId,
+          AssetContent.string('// a.dart'),
+        );
+        await writeBuildStateAndPlan(buildState, buildPlan);
+
+        final packageConfigId = AssetId('a', '.dart_tool/package_config.json');
+        await readerWriter.writeAsString(packageConfigId, '{}');
+        final loadedPlan = await loadPlan();
+        final updatedPlan = await loadedPlan.updateForFileChanges({
+          AssetFile.atPackagePath(packageConfigId),
+          AssetFile.inArtifactTree(packageConfigId),
+        });
+        expect(
+          updatedPlan.buildInputs.sources,
+          isNot(contains(packageConfigId)),
+        );
+        expect(updatedPlan.outputsAreUpToDate, isTrue);
+      });
+
+      test('changed triggers mean outputs are not up to date', () async {
+        final buildState = BuildState(
+          buildStepPlan: buildPlan.buildStepPlan,
+          sources: {assetId: null, assetId2: null},
+        );
+        await writeBuildStateAndPlan(buildState, buildPlan);
+
+        final loadedPlan = await loadPlan();
+        expect(loadedPlan.outputsAreUpToDate, isTrue);
+        final updatedPlan = await loadedPlan
+            .rebuild((b) => b..previousBuild.triggersChanged = true)
+            .updateForFileChanges({});
+        expect(updatedPlan.outputsAreUpToDate, isFalse);
+      });
+
+      test('new file at declared output not matching build config is '
+          'conflicting', () async {
+        final overrides = testingOverrides.copyWith(
+          buildConfig: {
+            'a': runInBuildConfigZone(
+              () => BuildConfig(
+                packageName: 'a',
+                buildTargets: {
+                  'a|a': BuildTarget(
+                    sources: const InputSet(include: ['lib/*.dart']),
+                  ),
+                },
+              ),
+              'a',
+              [],
+            ),
+          }.build(),
+        );
+        final initialPlan = await loadPlan(overrides);
+        final buildState = BuildState(
+          buildStepPlan: initialPlan.buildStepPlan,
+          sources: {assetId: null},
+        );
+        await writeBuildStateAndPlan(buildState, initialPlan);
+
+        final loadedPlan = await loadPlan(overrides);
+        expect(loadedPlan.conflictingOutputs, isEmpty);
+        await readerWriter.writeAsString(outputId, '// conflict');
+        final updatedPlan = await loadedPlan.updateForFileChanges({
+          AssetFile.atPackagePath(outputId),
+        });
+        expect(
+          updatedPlan.conflictingOutputs,
+          contains(AssetFile.atPackagePath(outputId)),
+        );
+        expect(updatedPlan.buildInputs.sources, isNot(contains(outputId)));
+      });
+
+      test('new file at post process output not matching build config is '
+          'conflicting', () async {
+        final inputId = AssetId('a', 'lib/input.txt');
+        final postOutputId = AssetId('a', 'lib/input.txt.post');
+        await readerWriter.writeAsString(inputId, '// input');
+        final overrides = TestingOverrides(
+          readerWriter: readerWriter,
+          buildPackages: buildPackages,
+          checkBuilderFreshness: false,
+          builderDefinitions: [
+            BuilderDefinition('b1', appliesBuilders: ['a:post']),
+            PostProcessBuilderDefinition('a:post'),
+          ].build(),
+          buildConfig: {
+            'a': runInBuildConfigZone(
+              () => BuildConfig(
+                packageName: 'a',
+                buildTargets: {
+                  'a|a': BuildTarget(
+                    sources: const InputSet(include: ['lib/*.txt']),
+                  ),
+                },
+              ),
+              'a',
+              [],
+            ),
+          }.build(),
+        );
+        final factories = BuilderFactories(
+          {
+            'b1': [(_) => TestBuilder()],
+          },
+          postProcessBuilderFactories: {
+            'a:post': (_) =>
+                CopyingPostProcessBuilder(outputExtension: '.post'),
+          },
+        );
+        final initialPlan = await loadPlan(overrides, factories);
+        final buildState = BuildState(
+          buildStepPlan: initialPlan.buildStepPlan,
+          sources: {inputId: null},
+        );
+        await readerWriter.writeAsString(
+          postOutputId,
+          '// post',
+          inArtifactTree: true,
+        );
+        buildState.addPostProcessBuildStepResult(
+          step: PostProcessBuildStepId(input: inputId, actionNumber: 0),
+          result: PostProcessBuildStepResult(
+            inArtifactTree: true,
+            outputs: [postOutputId],
+          ),
+          contents: {postOutputId: AssetContent.string('// post')},
+        );
+        await writeBuildStateAndPlan(buildState, initialPlan);
+
+        final loadedPlan = await loadPlan(overrides, factories);
+        expect(loadedPlan.conflictingOutputs, isEmpty);
+        await readerWriter.writeAsString(postOutputId, '// conflict');
+        final updatedPlan = await loadedPlan.updateForFileChanges({
+          AssetFile.atPackagePath(postOutputId),
+        });
+        expect(
+          updatedPlan.conflictingOutputs,
+          contains(AssetFile.atPackagePath(postOutputId)),
+        );
+        expect(updatedPlan.buildInputs.sources, isNot(contains(postOutputId)));
+      });
+
       test('stale artifact tree file is marked as invalid output', () async {
         final buildState = BuildState(
           buildStepPlan: buildPlan.buildStepPlan,
